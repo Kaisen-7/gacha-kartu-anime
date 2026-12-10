@@ -1,0 +1,132 @@
+export type RarityValue = "R" | "SR" | "SSR" | "UR";
+
+export const GACHA_RATES: Record<RarityValue, number> = {
+  UR: 0.006,
+  SSR: 0.024,
+  SR: 0.12,
+  R: 0.85,
+} as const;
+
+export const SOFT_PITY_START = 74;
+export const HARD_PITY = 90;
+export const COST_PER_PULL = 160;
+export const DAILY_REWARD_COINS = 160;
+export const DAILY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+export interface RarityThresholds {
+  ur: number;
+  ssr: number;
+  sr: number;
+  r: number;
+}
+
+export interface PullRollResult {
+  rarity: RarityValue;
+  isRateUpWin: boolean;
+  pityAfter: number;
+}
+
+export interface PullBatchResult {
+  pulls: PullRollResult[];
+  endPity: number;
+  endGuaranteed: boolean;
+}
+
+/**
+ * Compute effective drop rates for a given 1-based pity pull number.
+ * Pulls 1..73 use base rates; pulls 74..89 ramp UR probability linearly; pull 90 is 100% UR.
+ */
+export function getRatesForPity(nextPityCount: number): RarityThresholds {
+  if (nextPityCount >= HARD_PITY) {
+    return { ur: 1, ssr: 0, sr: 0, r: 0 };
+  }
+
+  let ur = GACHA_RATES.UR;
+  if (nextPityCount >= SOFT_PITY_START) {
+    const totalRampSteps = HARD_PITY - (SOFT_PITY_START - 1);
+    const currentStep = nextPityCount - (SOFT_PITY_START - 1);
+    ur = GACHA_RATES.UR + (currentStep / totalRampSteps) * (1 - GACHA_RATES.UR);
+  }
+
+  const remaining = 1 - ur;
+  const nonUrBaseTotal = GACHA_RATES.SSR + GACHA_RATES.SR + GACHA_RATES.R;
+  const scale = remaining / nonUrBaseTotal;
+
+  const ssr = GACHA_RATES.SSR * scale;
+  const sr = GACHA_RATES.SR * scale;
+  const r = Math.max(0, remaining - ssr - sr);
+
+  return { ur, ssr, sr, r };
+}
+
+/**
+ * Determine a single pull rarity from a uniform random number in [0, 1) and current pity count.
+ */
+export function rollSingleRarity(
+  nextPityCount: number,
+  randomFraction: number
+): RarityValue {
+  const rates = getRatesForPity(nextPityCount);
+
+  if (randomFraction < rates.ur) {
+    return "UR";
+  }
+  if (randomFraction < rates.ur + rates.ssr) {
+    return "SSR";
+  }
+  if (randomFraction < rates.ur + rates.ssr + rates.sr) {
+    return "SR";
+  }
+  return "R";
+}
+
+/**
+ * Pure gacha batch simulator (1x or 10x) supporting soft/hard pity, 10-pull SR guarantee, and 50/50 Rate Up.
+ */
+export function simulatePullBatch(options: {
+  count: 1 | 10;
+  startPity: number;
+  startGuaranteed: boolean;
+  randomFn: () => number;
+}): PullBatchResult {
+  const { count, startPity, startGuaranteed, randomFn } = options;
+  let currentPity = startPity;
+  let currentGuaranteed = startGuaranteed;
+  let hasSrOrHigher = false;
+  const pulls: PullRollResult[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const nextPity = currentPity + 1;
+    let rarity = rollSingleRarity(nextPity, randomFn());
+
+    const isLastOfTen = count === 10 && i === 9;
+    if (isLastOfTen && !hasSrOrHigher && rarity === "R") {
+      rarity = "SR";
+    }
+
+    if (rarity === "SR" || rarity === "SSR" || rarity === "UR") {
+      hasSrOrHigher = true;
+    }
+
+    let isRateUpWin = false;
+    if (rarity === "UR") {
+      isRateUpWin = currentGuaranteed ? true : randomFn() < 0.5;
+      currentGuaranteed = !isRateUpWin;
+      currentPity = 0;
+    } else {
+      currentPity = nextPity;
+    }
+
+    pulls.push({
+      rarity,
+      isRateUpWin,
+      pityAfter: currentPity,
+    });
+  }
+
+  return {
+    pulls,
+    endPity: currentPity,
+    endGuaranteed: currentGuaranteed,
+  };
+}

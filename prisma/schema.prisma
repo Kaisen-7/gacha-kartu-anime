@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Pooled connection URL
+  directUrl = env("DIRECT_URL")   // Direct connection URL (untuk migrasi)
+}
+
+enum Rarity {
+  R
+  SR
+  SSR
+  UR
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String?
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  coins         Int           @default(1600) // Modal awal 10-pull
+  lastDailyAt   DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  inventory     UserCard[]
+  pityTrackers  PityTracker[]
+  pullHistories PullHistory[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model Card {
+  id          String        @id @default(cuid())
+  name        String
+  series      String // Asal anime/game
+  rarity      Rarity
+  imageUrl    String // URL gambar dari lokal (/cards/...) atau Cloudflare R2
+  description String?
+  isLimited   Boolean       @default(false)
+
+  banners   BannerCard[]
+  owners    UserCard[]
+  histories PullHistory[]
+}
+
+model Banner {
+  id          String        @id @default(cuid())
+  title       String
+  imageUrl    String
+  costPerPull Int           @default(160)
+  isActive    Boolean       @default(true)
+  startDate   DateTime      @default(now())
+  endDate     DateTime?
+
+  cards     BannerCard[]
+  pities    PityTracker[]
+  histories PullHistory[]
+}
+
+model BannerCard {
+  id       String  @id @default(cuid())
+  bannerId String
+  cardId   String
+  isRateUp Boolean @default(false) // Menandai kartu featured (50/50)
+
+  banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
+  card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([bannerId, cardId])
+}
+
+model UserCard {
+  id         String   @id @default(cuid())
+  userId     String
+  cardId     String
+  quantity   Int      @default(1) // Untuk sistem duplikat / limit break
+  obtainedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card Card @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cardId])
+}
+
+model PityTracker {
+  id           String  @id @default(cuid())
+  userId       String
+  bannerId     String
+  pityCount    Int     @default(0) // Jumlah pull sejak UR terakhir
+  isGuaranteed Boolean @default(false) // True jika sebelumnya kalah 50/50
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bannerId])
+}
+
+model PullHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  bannerId  String
+  cardId    String
+  rarity    Rarity
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
+  card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+}
