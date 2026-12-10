@@ -4,12 +4,19 @@ import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { Rarity } from "@prisma/client";
 import { getServerSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import {
-  COST_PER_PULL,
+  applyDuplicateConversion,
+  computeDailyLimitState,
+  consumePullBudget,
+  evaluateDailyStreakOnPull,
+  type DailyLimitSnapshot,
+} from "@/lib/daily-limit";
+import {
+  DUPE_CONVERSION_POINTS,
   simulatePullBatch,
   type RarityValue,
 } from "@/lib/gacha-rates";
+import { prisma } from "@/lib/prisma";
 
 export interface PulledCardDTO {
   id: string;
@@ -20,20 +27,42 @@ export interface PulledCardDTO {
   description: string | null;
   isLimited: boolean;
   isRateUp: boolean;
+  isNew: boolean;
+  isDuplicate: boolean;
+  convertedPoints: number;
+}
+
+export interface PullConversionSummary {
+  duplicateCount: number;
+  gainedPoints: number;
+  gainedPulls: number;
+}
+
+export interface PullStreakSummary {
+  currentStreak: number;
+  longestStreak: number;
+  bonusPullsAwarded: number;
+  incrementedToday: boolean;
 }
 
 export type PullGachaResult =
   | {
       ok: true;
       cards: PulledCardDTO[];
-      remainingCoins: number;
+      limitState: DailyLimitSnapshot;
       pityCount: number;
       isGuaranteed: boolean;
+      conversionSummary: PullConversionSummary;
+      streakSummary: PullStreakSummary;
     }
   | {
       ok: false;
       error: string;
-      code?: "UNAUTHORIZED" | "INSUFFICIENT_COINS" | "INVALID_INPUT" | "NOT_FOUND";
+      code?:
+        | "UNAUTHORIZED"
+        | "DAILY_LIMIT_EXCEEDED"
+        | "INVALID_INPUT"
+        | "NOT_FOUND";
     };
 
 function cryptoRandomFraction(): number {
@@ -46,7 +75,8 @@ function cryptoRandomIndex(length: number): number {
 }
 
 /**
- * Server Action: performs 1x or 10x gacha pull atomically inside a single Prisma transaction.
+ * Server Action: performs 1x or 10x gacha pull atomically inside a single Prisma transaction
+ * with row-level locking on User, WIB daily quota + bonus pulls, duplicate conversion, and daily streak.
  */
 export async function pullGacha(
   bannerId: string,
@@ -70,6 +100,7 @@ export async function pullGacha(
   }
 
   const userId = session.user.id;
+  const now = new Date();
 
   try {
     const result = await prisma.$transaction(async (tx) => {
@@ -90,42 +121,53 @@ export async function pullGacha(
         };
       }
 
-      const unitCost = banner.costPerPull || COST_PER_PULL;
-      const totalCost = unitCost * count;
+      const lockedUsers = await tx.$queryRaw<
+        Array<{
+          id: string;
+          dailyPullDate: string | null;
+          dailyPullsUsed: number;
+          bonusPulls: number;
+          dupePoints: number;
+          currentStreak: number;
+          longestStreak: number;
+          lastStreakDate: string | null;
+        }>
+      >`
+        SELECT id, "dailyPullDate", "dailyPullsUsed", "bonusPulls", "dupePoints",
+               "currentStreak", "longestStreak", "lastStreakDate"
+        FROM "User"
+        WHERE id = ${userId}
+        FOR UPDATE
+      `;
 
-      const debitResult = await tx.user.updateMany({
-        where: {
-          id: userId,
-          coins: { gte: totalCost },
-        },
-        data: {
-          coins: { decrement: totalCost },
-        },
-      });
-
-      if (debitResult.count === 0) {
-        const existingUser = await tx.user.findUnique({
-          where: { id: userId },
-          select: { coins: true },
-        });
-        if (!existingUser) {
-          return {
-            ok: false as const,
-            error: "Akun pengguna tidak ditemukan.",
-            code: "UNAUTHORIZED" as const,
-          };
-        }
+      const lockedUser = lockedUsers[0];
+      if (!lockedUser) {
         return {
           ok: false as const,
-          error: `Koin tidak mencukupi. Dibutuhkan ${totalCost} koin, saldo Anda ${existingUser.coins} koin.`,
-          code: "INSUFFICIENT_COINS" as const,
+          error: "Akun pengguna tidak ditemukan.",
+          code: "UNAUTHORIZED" as const,
         };
       }
 
-      const updatedUser = await tx.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { coins: true },
+      const limitState = computeDailyLimitState({
+        dailyPullDate: lockedUser.dailyPullDate,
+        dailyPullsUsed: lockedUser.dailyPullsUsed,
+        bonusPulls: lockedUser.bonusPulls,
+        dupePoints: lockedUser.dupePoints,
+        currentStreak: lockedUser.currentStreak,
+        longestStreak: lockedUser.longestStreak,
+        lastStreakDate: lockedUser.lastStreakDate,
+        now,
       });
+
+      const budget = consumePullBudget(limitState, count);
+      if (!budget.ok) {
+        return {
+          ok: false as const,
+          error: `Kuota pull tidak mencukupi. Dibutuhkan ${count} pull, tersisa ${limitState.totalAvailable} pull (${limitState.dailyRemaining} harian + ${limitState.bonusPulls} bonus).`,
+          code: "DAILY_LIMIT_EXCEEDED" as const,
+        };
+      }
 
       const pityRecord = await tx.pityTracker.findUnique({
         where: {
@@ -160,7 +202,11 @@ export async function pullGacha(
         R: banner.cards.filter((bc) => bc.card.rarity === Rarity.R),
       };
 
-      const pulledCards: PulledCardDTO[] = [];
+      const selectedRolls: Array<{
+        card: (typeof banner.cards)[number]["card"];
+        rarity: RarityValue;
+        isRateUp: boolean;
+      }> = [];
       const cardIncrements = new Map<string, number>();
 
       for (const roll of batch.pulls) {
@@ -177,23 +223,84 @@ export async function pullGacha(
           candidatePool = banner.cards;
         }
 
-        const chosen =
-          candidatePool[cryptoRandomIndex(candidatePool.length)];
+        const chosen = candidatePool[cryptoRandomIndex(candidatePool.length)];
         const card = chosen.card;
-
-        pulledCards.push({
-          id: card.id,
-          name: card.name,
-          series: card.series,
+        selectedRolls.push({
+          card,
           rarity: card.rarity as RarityValue,
-          imageUrl: card.imageUrl,
-          description: card.description,
-          isLimited: card.isLimited,
           isRateUp: chosen.isRateUp,
         });
-
         cardIncrements.set(card.id, (cardIncrements.get(card.id) ?? 0) + 1);
       }
+
+      const uniqueCardIds = Array.from(cardIncrements.keys());
+      const existingOwned = await tx.userCard.findMany({
+        where: {
+          userId,
+          cardId: { in: uniqueCardIds },
+        },
+        select: { cardId: true },
+      });
+      const ownedSet = new Set(existingOwned.map((uc) => uc.cardId));
+
+      const duplicateRarities: RarityValue[] = [];
+      const pulledCards: PulledCardDTO[] = [];
+
+      for (const item of selectedRolls) {
+        const isDuplicate = ownedSet.has(item.card.id);
+        const isNew = !isDuplicate;
+        let convertedPoints = 0;
+
+        if (isDuplicate) {
+          convertedPoints = DUPE_CONVERSION_POINTS[item.rarity];
+          duplicateRarities.push(item.rarity);
+        } else {
+          ownedSet.add(item.card.id);
+        }
+
+        pulledCards.push({
+          id: item.card.id,
+          name: item.card.name,
+          series: item.card.series,
+          rarity: item.rarity,
+          imageUrl: item.card.imageUrl,
+          description: item.card.description,
+          isLimited: item.card.isLimited,
+          isRateUp: item.isRateUp,
+          isNew,
+          isDuplicate,
+          convertedPoints,
+        });
+      }
+
+      const conversion = applyDuplicateConversion(
+        budget.nextBonusPulls,
+        limitState.dupePoints,
+        duplicateRarities
+      );
+
+      const streakEval = evaluateDailyStreakOnPull({
+        currentStreak: lockedUser.currentStreak,
+        longestStreak: lockedUser.longestStreak,
+        lastStreakDate: lockedUser.lastStreakDate,
+        todayWibKey: limitState.todayWibKey,
+      });
+
+      const finalBonusPulls =
+        conversion.nextBonusPulls + streakEval.streakBonusPulls;
+
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          dailyPullDate: limitState.todayWibKey,
+          dailyPullsUsed: budget.nextDailyUsed,
+          bonusPulls: finalBonusPulls,
+          dupePoints: conversion.nextDupePoints,
+          currentStreak: streakEval.nextStreak,
+          longestStreak: streakEval.nextLongestStreak,
+          lastStreakDate: streakEval.nextLastStreakDate,
+        },
+      });
 
       for (const [cardId, incrementBy] of cardIncrements.entries()) {
         await tx.userCard.upsert({
@@ -242,18 +349,42 @@ export async function pullGacha(
         })),
       });
 
+      const nextLimitState = computeDailyLimitState({
+        dailyPullDate: limitState.todayWibKey,
+        dailyPullsUsed: budget.nextDailyUsed,
+        bonusPulls: finalBonusPulls,
+        dupePoints: conversion.nextDupePoints,
+        currentStreak: streakEval.nextStreak,
+        longestStreak: streakEval.nextLongestStreak,
+        lastStreakDate: streakEval.nextLastStreakDate,
+        now,
+      });
+
       return {
         ok: true as const,
         cards: pulledCards,
-        remainingCoins: updatedUser.coins,
+        limitState: nextLimitState,
         pityCount: batch.endPity,
         isGuaranteed: batch.endGuaranteed,
+        conversionSummary: {
+          duplicateCount: duplicateRarities.length,
+          gainedPoints: conversion.gainedPoints,
+          gainedPulls: conversion.gainedPulls,
+        },
+        streakSummary: {
+          currentStreak: streakEval.nextStreak,
+          longestStreak: streakEval.nextLongestStreak,
+          bonusPullsAwarded: streakEval.streakBonusPulls,
+          incrementedToday: streakEval.streakIncremented,
+        },
       };
     });
 
     if (result.ok) {
       revalidatePath("/gacha");
       revalidatePath("/inventory");
+      revalidatePath("/history");
+      revalidatePath("/");
     }
 
     return result;

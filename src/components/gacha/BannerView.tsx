@@ -4,21 +4,29 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  Coins,
-  Gift,
+  Flame,
   Info,
+  Repeat2,
   ShieldCheck,
   Sparkles,
+  Ticket,
   X,
 } from "lucide-react";
-import { pullGacha, type PulledCardDTO } from "@/actions/gacha";
-import { claimDaily } from "@/actions/reward";
 import {
-  COST_PER_PULL,
-  DAILY_REWARD_COINS,
+  pullGacha,
+  type PullConversionSummary,
+  type PulledCardDTO,
+} from "@/actions/gacha";
+import type { DailyLimitSnapshot } from "@/lib/daily-limit";
+import {
+  DAILY_PULL_LIMIT,
+  DUPE_CONVERSION_POINTS,
+  DUPE_POINTS_PER_PULL,
   GACHA_RATES,
   HARD_PITY,
   SOFT_PITY_START,
+  STREAK_BONUS_PER_DAY,
+  STREAK_MAX_BONUS_PULLS,
   type RarityValue,
 } from "@/lib/gacha-rates";
 import { HoloCard } from "./HoloCard";
@@ -35,49 +43,95 @@ export interface BannerCardItem {
   isRateUp: boolean;
 }
 
+export interface BannerItem {
+  id: string;
+  title: string;
+  imageUrl: string;
+  cards: BannerCardItem[];
+}
+
+export interface BannerPityState {
+  pityCount: number;
+  isGuaranteed: boolean;
+}
+
 export interface BannerViewProps {
-  banner: {
-    id: string;
-    title: string;
-    imageUrl: string;
-    costPerPull: number;
-    cards: BannerCardItem[];
-  };
-  initialCoins: number | null;
-  initialPityCount: number;
-  initialIsGuaranteed: boolean;
+  banners: BannerItem[];
+  initialPityByBanner: Record<string, BannerPityState>;
+  initialLimitState: DailyLimitSnapshot | null;
   isLoggedIn: boolean;
   dbOffline?: boolean;
 }
 
+const RARITY_GROUPS: RarityValue[] = ["UR", "SSR", "SR", "R"];
+
 export function BannerView({
-  banner,
-  initialCoins,
-  initialPityCount,
-  initialIsGuaranteed,
+  banners,
+  initialPityByBanner,
+  initialLimitState,
   isLoggedIn,
   dbOffline = false,
 }: BannerViewProps) {
   const router = useRouter();
-  const [coins, setCoins] = useState<number>(initialCoins ?? 0);
-  const [pityCount, setPityCount] = useState<number>(initialPityCount);
-  const [isGuaranteed, setIsGuaranteed] = useState<boolean>(
-    initialIsGuaranteed
+
+  const [selectedBannerId, setSelectedBannerId] = useState<string>(
+    banners[0]?.id ?? ""
   );
+  const [limitOverride, setLimitOverride] = useState<{
+    base: DailyLimitSnapshot | null;
+    value: DailyLimitSnapshot | null;
+  }>({
+    base: initialLimitState,
+    value: initialLimitState,
+  });
+  const [pityOverride, setPityOverride] = useState<{
+    base: Record<string, BannerPityState>;
+    value: Record<string, BannerPityState>;
+  }>({
+    base: initialPityByBanner,
+    value: initialPityByBanner,
+  });
+
+  const limitState =
+    limitOverride.base === initialLimitState
+      ? limitOverride.value
+      : initialLimitState;
+
+  const pityByBanner =
+    pityOverride.base === initialPityByBanner
+      ? pityOverride.value
+      : initialPityByBanner;
+
   const [isPulling, setIsPulling] = useState<boolean>(false);
-  const [isClaiming, setIsClaiming] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<{
     type: "error" | "success";
     text: string;
   } | null>(null);
   const [showRatesModal, setShowRatesModal] = useState<boolean>(false);
-  const [pulledCards, setPulledCards] = useState<PulledCardDTO[] | null>(null);
+  const [summonResult, setSummonResult] = useState<{
+    cards: PulledCardDTO[];
+    conversionSummary: PullConversionSummary;
+  } | null>(null);
 
-  const unitCost = banner.costPerPull || COST_PER_PULL;
+  const activeBanner =
+    banners.find((b) => b.id === selectedBannerId) ?? banners[0];
+
+  if (!activeBanner) {
+    return null;
+  }
+
+  const currentPity = pityByBanner[activeBanner.id] ?? {
+    pityCount: 0,
+    isGuaranteed: false,
+  };
+
+  const rateUpCards = activeBanner.cards.filter((c) => c.isRateUp);
   const featuredCard =
-    banner.cards.find((c) => c.isRateUp) ??
-    banner.cards.find((c) => c.rarity === "UR") ??
-    banner.cards[0];
+    rateUpCards[0] ??
+    activeBanner.cards.find((c) => c.rarity === "UR") ??
+    activeBanner.cards[0];
+
+  const totalAvailable = limitState?.totalAvailable ?? 0;
 
   async function handlePull(count: 1 | 10) {
     setStatusMsg(null);
@@ -88,7 +142,7 @@ export function BannerView({
 
     setIsPulling(true);
     try {
-      const res = await pullGacha(banner.id, count);
+      const res = await pullGacha(activeBanner.id, count);
       if (!res.ok) {
         if (res.code === "UNAUTHORIZED") {
           router.push("/login");
@@ -98,10 +152,33 @@ export function BannerView({
         return;
       }
 
-      setCoins(res.remainingCoins);
-      setPityCount(res.pityCount);
-      setIsGuaranteed(res.isGuaranteed);
-      setPulledCards(res.cards);
+      setLimitOverride({
+        base: initialLimitState,
+        value: res.limitState,
+      });
+
+      setPityOverride({
+        base: initialPityByBanner,
+        value: {
+          ...pityByBanner,
+          [activeBanner.id]: {
+            pityCount: res.pityCount,
+            isGuaranteed: res.isGuaranteed,
+          },
+        },
+      });
+
+      if (res.streakSummary.incrementedToday) {
+        setStatusMsg({
+          type: "success",
+          text: `Streak Hari ke-${res.streakSummary.currentStreak}! +${res.streakSummary.bonusPullsAwarded} Bonus Pull ditambahkan.`,
+        });
+      }
+
+      setSummonResult({
+        cards: res.cards,
+        conversionSummary: res.conversionSummary,
+      });
       router.refresh();
     } catch {
       setStatusMsg({
@@ -113,38 +190,15 @@ export function BannerView({
     }
   }
 
-  async function handleClaimDaily() {
-    setStatusMsg(null);
-    if (!isLoggedIn) {
-      router.push("/login");
-      return;
-    }
-
-    setIsClaiming(true);
-    try {
-      const res = await claimDaily();
-      if (!res.ok) {
-        setStatusMsg({ type: "error", text: res.error });
-        return;
-      }
-      setCoins(res.coins);
-      setStatusMsg({
-        type: "success",
-        text: `Berhasil mengklaim +${res.addedCoins} koin harian!`,
-      });
-      router.refresh();
-    } catch {
-      setStatusMsg({
-        type: "error",
-        text: "Gagal mengklaim koin harian.",
-      });
-    } finally {
-      setIsClaiming(false);
-    }
-  }
+  const dupeProgressPct = limitState
+    ? Math.min(
+        100,
+        Math.round((limitState.dupePoints / limitState.pointsPerPull) * 100)
+      )
+    : 0;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
       {dbOffline && (
         <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
           Database belum tersambung atau belum di-seed. Menampilkan pratinjau
@@ -154,47 +208,141 @@ export function BannerView({
         </div>
       )}
 
-      {/* Top Info Bar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/75 p-4 backdrop-blur">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-2 text-sm font-semibold text-indigo-200">
-            Pity: <span className="font-extrabold text-white">{pityCount}</span>{" "}
+      {/* Multi-Banner Selector Tabs */}
+      {banners.length > 1 && (
+        <div
+          role="tablist"
+          aria-label="Pilih Banner Gacha"
+          className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-3"
+        >
+          {banners.map((b) => {
+            const isSelected = b.id === activeBanner.id;
+            const bRateUps = b.cards
+              .filter((c) => c.isRateUp)
+              .map((c) => c.name);
+            return (
+              <button
+                key={b.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => {
+                  setSelectedBannerId(b.id);
+                  setStatusMsg(null);
+                }}
+                className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                  isSelected
+                    ? "border-rose-400/70 bg-gradient-to-r from-rose-500/20 via-amber-500/10 to-indigo-500/20 text-white shadow-lg"
+                    : "border-white/10 bg-slate-900/70 text-slate-300 hover:bg-slate-800/80"
+                }`}
+              >
+                <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg border border-white/15">
+                  <Image
+                    src={b.imageUrl}
+                    alt={b.title}
+                    fill
+                    sizes="36px"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-white sm:text-sm">
+                    {b.title.split("—")[0]?.trim() ?? b.title}
+                  </p>
+                  <p className="truncate text-[11px] text-amber-300/90">
+                    Rate Up:{" "}
+                    {bRateUps.length > 0 ? bRateUps.join(", ") : "Standard"}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Quota, Streak & Pity Panel */}
+      <div className="mb-6 grid gap-3 rounded-2xl border border-white/10 bg-slate-900/80 p-4 backdrop-blur lg:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 sm:text-sm">
+            Pity Banner:{" "}
+            <span className="font-extrabold text-white">
+              {currentPity.pityCount}
+            </span>{" "}
             / {HARD_PITY}
           </div>
-          {isGuaranteed && (
+
+          {currentPity.isGuaranteed && (
             <div className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200">
               <ShieldCheck className="h-4 w-4 text-rose-400" />
               Rate Up Guaranteed (50/50 Aktif)
             </div>
           )}
+
           <button
             type="button"
             onClick={() => setShowRatesModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
           >
             <Info className="h-4 w-4 text-sky-400" />
             Detail Drop Rate
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleClaimDaily}
-            disabled={isClaiming || dbOffline}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Gift className="h-4 w-4 text-emerald-400" />
-            {isClaiming
-              ? "Mengklaim..."
-              : `Klaim Harian (+${DAILY_REWARD_COINS})`}
-          </button>
+        <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3">
+          {/* Daily Quota */}
+          <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 p-2.5">
+            <div className="flex items-center gap-1 font-semibold text-sky-300">
+              <Ticket className="h-3.5 w-3.5" />
+              <span>Kuota Harian</span>
+            </div>
+            <p className="mt-1 text-sm font-extrabold text-white">
+              {isLoggedIn && limitState
+                ? `${limitState.dailyRemaining} / ${limitState.dailyLimit}`
+                : `${DAILY_PULL_LIMIT} / ${DAILY_PULL_LIMIT}`}
+            </p>
+            <p className="text-[10px] text-slate-400">Reset 00:00 WIB</p>
+          </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-2 text-sm font-bold text-amber-300">
-            <Coins className="h-4 w-4 text-amber-400" />
-            <span>
-              {isLoggedIn ? `${coins.toLocaleString("id-ID")} Koin` : "Tamu"}
-            </span>
+          {/* Bonus Pulls & Dupe Points */}
+          <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5">
+            <div className="flex items-center gap-1 font-semibold text-amber-300">
+              <Repeat2 className="h-3.5 w-3.5" />
+              <span>Bonus Pull</span>
+            </div>
+            <p className="mt-1 text-sm font-extrabold text-white">
+              {isLoggedIn && limitState ? `${limitState.bonusPulls} Pull` : "0 Pull"}
+            </p>
+            <div className="mt-1 flex items-center gap-1.5">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full bg-amber-400 transition-all"
+                  style={{ width: `${dupeProgressPct}%` }}
+                />
+              </div>
+              <span className="text-[10px] text-amber-200/90">
+                {limitState?.dupePoints ?? 0}/{DUPE_POINTS_PER_PULL}
+              </span>
+            </div>
+          </div>
+
+          {/* Daily Streak */}
+          <div className="col-span-2 rounded-xl border border-orange-400/30 bg-orange-500/10 p-2.5 sm:col-span-1">
+            <div className="flex items-center gap-1 font-semibold text-orange-300">
+              <Flame className="h-3.5 w-3.5" />
+              <span>Streak Harian</span>
+            </div>
+            <p className="mt-1 text-sm font-extrabold text-white">
+              {isLoggedIn && limitState
+                ? `${limitState.currentStreak} Hari`
+                : "Masuk dulu"}
+            </p>
+            <p className="truncate text-[10px] text-orange-200/90">
+              {isLoggedIn && limitState
+                ? limitState.streakActiveToday
+                  ? `Aktif hari ini · Besok +${limitState.nextStreakBonusPulls}`
+                  : `Pull hari ini: +${limitState.nextStreakBonusPulls} Bonus`
+                : `+${STREAK_BONUS_PER_DAY}/hari (maks +${STREAK_MAX_BONUS_PULLS})`}
+            </p>
           </div>
         </div>
       </div>
@@ -212,15 +360,15 @@ export function BannerView({
       )}
 
       {/* Main Banner Showcase */}
-      <div className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-6 shadow-2xl lg:grid-cols-[1.35fr_1fr] lg:p-8">
+      <div className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.35fr_1fr] lg:p-8">
         <div className="flex flex-col justify-between gap-6">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
               <Sparkles className="h-3.5 w-3.5" />
               Featured Banner Aktif
             </span>
-            <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              {banner.title}
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+              {activeBanner.title}
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
               Peluang dasar UR{" "}
@@ -228,60 +376,70 @@ export function BannerView({
                 {(GACHA_RATES.UR * 100).toFixed(1)}%
               </strong>{" "}
               dengan Soft Pity mulai pull ke-{SOFT_PITY_START} dan Hard Pity di
-              pull ke-{HARD_PITY}. Setiap 10x Pull menjamin minimal 1 kartu SR
-              atau lebih tinggi.
+              pull ke-{HARD_PITY}. Setiap duplikat otomatis dikonversi menjadi
+              Bonus Pull persisten!
             </p>
           </div>
 
           <div className="relative flex flex-col items-start gap-4 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60 p-4 sm:flex-row sm:items-center">
             <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15">
               <Image
-                src={banner.imageUrl}
-                alt={banner.title}
+                src={activeBanner.imageUrl}
+                alt={activeBanner.title}
                 fill
                 sizes="96px"
                 className="object-cover"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                Kartu Rate Up Utama (50/50)
+                Kartu Rate Up Banner (50/50)
               </p>
-              <p className="mt-1 text-lg font-bold text-white">
-                {featuredCard?.name ?? "Frieren"} ({featuredCard?.rarity ?? "UR"})
+              <p className="mt-1 text-base font-bold text-white sm:text-lg">
+                {rateUpCards.length > 0
+                  ? rateUpCards.map((c) => c.name).join(" · ")
+                  : featuredCard?.name}{" "}
+                (UR)
               </p>
               <p className="text-xs text-slate-400">
-                {featuredCard?.series ?? "Frieren: Beyond Journey's End"}
+                {rateUpCards.length > 0
+                  ? Array.from(new Set(rateUpCards.map((c) => c.series))).join(
+                      " · "
+                    )
+                  : featuredCard?.series}
               </p>
               <p className="mt-2 text-xs text-slate-300">
-                Total pool banner: {banner.cards.length} karakter (R, SR, SSR,
-                UR).
+                Total pool banner: {activeBanner.cards.length} karakter (R, SR,
+                SSR, UR).
               </p>
             </div>
           </div>
 
           {/* Pull Actions */}
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3.5">
             <button
               type="button"
               onClick={() => handlePull(1)}
-              disabled={isPulling || dbOffline}
-              className="flex flex-1 min-w-[170px] flex-col items-center justify-center rounded-2xl border border-white/15 bg-slate-800/90 px-6 py-3.5 text-white shadow-lg transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                isPulling || dbOffline || (isLoggedIn && totalAvailable < 1)
+              }
+              className="flex min-h-[56px] flex-1 min-w-[155px] flex-col items-center justify-center rounded-2xl border border-white/15 bg-slate-800/90 px-5 py-3 text-white shadow-lg transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="text-base font-extrabold">
                 {isLoggedIn ? "1x Pull" : "Masuk untuk 1x Pull"}
               </span>
-              <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-amber-300">
-                <Coins className="h-3.5 w-3.5" />
-                {unitCost} Koin
+              <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-sky-300">
+                <Ticket className="h-3.5 w-3.5" />1 Pull
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => handlePull(10)}
-              disabled={isPulling || dbOffline}
-              className="flex flex-1 min-w-[190px] flex-col items-center justify-center rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-6 py-3.5 text-white shadow-xl shadow-rose-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                isPulling || dbOffline || (isLoggedIn && totalAvailable < 10)
+              }
+              className="flex min-h-[56px] flex-1 min-w-[185px] flex-col items-center justify-center rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-5 py-3 text-white shadow-xl shadow-rose-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="text-base font-extrabold">
                 {isPulling
@@ -290,9 +448,9 @@ export function BannerView({
                     ? "10x Pull (Garansi SR+)"
                     : "Masuk untuk 10x Pull"}
               </span>
-              <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-white/90">
-                <Coins className="h-3.5 w-3.5" />
-                {(unitCost * 10).toLocaleString("id-ID")} Koin
+              <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-white/95">
+                <Ticket className="h-3.5 w-3.5" />
+                10 Pull · Sisa {isLoggedIn ? totalAvailable : DAILY_PULL_LIMIT}
               </span>
             </button>
           </div>
@@ -309,92 +467,148 @@ export function BannerView({
                 imageUrl={featuredCard.imageUrl}
                 description={featuredCard.description}
                 isRateUp={featuredCard.isRateUp}
+                variant="reveal"
+                interactive={true}
+                flippable={true}
               />
             </div>
           )}
           <p className="mt-3 text-center text-xs text-slate-400">
-            Geser kursor di atas kartu UR untuk melihat efek holografik 3D
+            Geser kartu untuk tilt 3D · Ketuk kartu untuk melihat detail
           </p>
         </div>
       </div>
 
       {/* Drop Rate Modal */}
       {showRatesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-white/15 bg-slate-900 p-6 shadow-2xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Detail Drop Rate dan Aturan v2"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/15 bg-slate-900 p-5 shadow-2xl sm:p-6">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-bold text-white">
-                Detail Drop Rate & Aturan Pity
+                Detail Drop Rate, Pity, Duplikat & Streak
               </h2>
               <button
                 type="button"
                 onClick={() => setShowRatesModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                aria-label="Tutup modal drop rate"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="space-y-3 text-sm text-slate-300">
-              <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-4 text-sm text-slate-300">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-3">
-                  <p className="text-xs font-semibold text-rose-300">UR (Rate Up / Std)</p>
-                  <p className="text-lg font-extrabold text-white">0,6%</p>
+                  <p className="text-xs font-semibold text-rose-300">UR</p>
+                  <p className="text-lg font-extrabold text-white">0,3%</p>
                 </div>
                 <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3">
                   <p className="text-xs font-semibold text-amber-300">SSR</p>
-                  <p className="text-lg font-extrabold text-white">2,4%</p>
+                  <p className="text-lg font-extrabold text-white">1,5%</p>
                 </div>
                 <div className="rounded-xl border border-purple-400/30 bg-purple-500/10 p-3">
                   <p className="text-xs font-semibold text-purple-300">SR</p>
-                  <p className="text-lg font-extrabold text-white">12,0%</p>
+                  <p className="text-lg font-extrabold text-white">8,2%</p>
                 </div>
                 <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 p-3">
                   <p className="text-xs font-semibold text-sky-300">R</p>
-                  <p className="text-lg font-extrabold text-white">85,0%</p>
+                  <p className="text-lg font-extrabold text-white">90,0%</p>
                 </div>
               </div>
 
               <ul className="list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-slate-300">
                 <li>
-                  <strong>Soft Pity:</strong> Peluang UR meningkat bertahap
-                  mulai pull ke-{SOFT_PITY_START}.
+                  <strong>Limit Harian:</strong> {DAILY_PULL_LIMIT} pull per
+                  hari kalender WIB (reset pukul 00:00 WIB, sisa harian tidak
+                  menumpuk).
                 </li>
                 <li>
-                  <strong>Hard Pity:</strong> Dijamin mendapatkan kartu UR pada
-                  pull ke-{HARD_PITY}, lalu penghitung pity di-reset ke 0.
+                  <strong>Soft & Hard Pity:</strong> Peluang UR meningkat
+                  bertahap mulai pull ke-{SOFT_PITY_START} dan dijamin 100% UR
+                  pada pull ke-{HARD_PITY}.
                 </li>
                 <li>
-                  <strong>Sistem 50/50:</strong> Saat mendapat UR, ada peluang
-                  50% mendapat kartu Rate Up. Jika kalah 50/50, UR berikutnya
-                  dijamin kartu Rate Up.
+                  <strong>Sistem 50/50:</strong> Saat mendapat UR, 50% peluang
+                  mendapat UR Rate Up banner. Jika kalah, UR berikutnya di
+                  banner ini dijamin Rate Up.
                 </li>
                 <li>
-                  <strong>Garansi 10-Pull:</strong> Setiap 10x Pull dijamin
-                  berisi minimal 1 kartu SR atau lebih tinggi.
+                  <strong>Garansi 10-Pull:</strong> Minimal 1 kartu SR atau
+                  lebih tinggi setiap 10x Pull.
+                </li>
+                <li>
+                  <strong>Streak Harian WIB:</strong> Pull pertama setiap hari
+                  WIB berturut-turut menganugerahkan +{STREAK_BONUS_PER_DAY} Bonus
+                  Pull/hari hingga maksimal +{STREAK_MAX_BONUS_PULLS} Bonus
+                  Pull/hari (persisten lintas hari).
                 </li>
               </ul>
 
-              <div className="pt-2">
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Daftar Kartu Banner ({banner.cards.length})
-                </h3>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {banner.cards.map((c) => (
-                    <div
-                      key={c.id}
-                      className="flex items-center justify-between rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5"
-                    >
-                      <span className="truncate font-medium text-white">
-                        {c.name}
-                      </span>
-                      <span className="ml-2 shrink-0 font-bold text-amber-300">
-                        {c.rarity}
-                        {c.isRateUp ? " ★" : ""}
-                      </span>
-                    </div>
-                  ))}
+              <div className="rounded-xl border border-amber-400/25 bg-amber-500/5 p-3">
+                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+                  Konversi Kartu Duplikat ({DUPE_POINTS_PER_PULL} Poin = +1
+                  Bonus Pull)
+                </p>
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                  <div className="rounded-lg bg-slate-950/60 px-2.5 py-1.5">
+                    <span className="font-bold text-sky-300">R:</span> +
+                    {DUPE_CONVERSION_POINTS.R} poin
+                  </div>
+                  <div className="rounded-lg bg-slate-950/60 px-2.5 py-1.5">
+                    <span className="font-bold text-purple-300">SR:</span> +
+                    {DUPE_CONVERSION_POINTS.SR} poin (+1 pull)
+                  </div>
+                  <div className="rounded-lg bg-slate-950/60 px-2.5 py-1.5">
+                    <span className="font-bold text-amber-300">SSR:</span> +
+                    {DUPE_CONVERSION_POINTS.SSR} poin (+5 pull)
+                  </div>
+                  <div className="rounded-lg bg-slate-950/60 px-2.5 py-1.5">
+                    <span className="font-bold text-rose-300">UR:</span> +
+                    {DUPE_CONVERSION_POINTS.UR.toLocaleString("id-ID")} poin (+15
+                    pull)
+                  </div>
                 </div>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Daftar Kartu Banner ({activeBanner.cards.length})
+                </h3>
+                {RARITY_GROUPS.map((groupRarity) => {
+                  const groupCards = activeBanner.cards.filter(
+                    (c) => c.rarity === groupRarity
+                  );
+                  if (groupCards.length === 0) return null;
+                  return (
+                    <div key={groupRarity} className="space-y-1.5">
+                      <p className="text-[11px] font-bold text-slate-300">
+                        {groupRarity} ({groupCards.length})
+                      </p>
+                      <div className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+                        {groupCards.map((c) => (
+                          <div
+                            key={c.id}
+                            className="flex items-center justify-between rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5"
+                          >
+                            <span className="truncate font-medium text-white">
+                              {c.name}
+                            </span>
+                            <span className="ml-2 shrink-0 text-[11px] font-bold text-amber-300">
+                              {c.rarity}
+                              {c.isRateUp ? " ★ Rate Up" : ""}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -402,10 +616,11 @@ export function BannerView({
       )}
 
       {/* Summon Animation Overlay */}
-      {pulledCards && (
+      {summonResult && (
         <SummonAnimation
-          cards={pulledCards}
-          onClose={() => setPulledCards(null)}
+          cards={summonResult.cards}
+          conversionSummary={summonResult.conversionSummary}
+          onClose={() => setSummonResult(null)}
         />
       )}
     </div>

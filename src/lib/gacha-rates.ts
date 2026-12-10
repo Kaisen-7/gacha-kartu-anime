@@ -1,17 +1,26 @@
 export type RarityValue = "R" | "SR" | "SSR" | "UR";
 
 export const GACHA_RATES: Record<RarityValue, number> = {
-  UR: 0.006,
-  SSR: 0.024,
-  SR: 0.12,
-  R: 0.85,
+  UR: 0.003,
+  SSR: 0.015,
+  SR: 0.082,
+  R: 0.9,
 } as const;
 
-export const SOFT_PITY_START = 74;
-export const HARD_PITY = 90;
-export const COST_PER_PULL = 160;
-export const DAILY_REWARD_COINS = 160;
-export const DAILY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+export const SOFT_PITY_START = 120;
+export const HARD_PITY = 150;
+export const DAILY_PULL_LIMIT = 100;
+export const DUPE_POINTS_PER_PULL = 100;
+
+export const DUPE_CONVERSION_POINTS: Record<RarityValue, number> = {
+  R: 20,
+  SR: 100,
+  SSR: 500,
+  UR: 1500,
+} as const;
+
+export const STREAK_BONUS_PER_DAY = 2;
+export const STREAK_MAX_BONUS_PULLS = 10;
 
 export interface RarityThresholds {
   ur: number;
@@ -34,7 +43,7 @@ export interface PullBatchResult {
 
 /**
  * Compute effective drop rates for a given 1-based pity pull number.
- * Pulls 1..73 use base rates; pulls 74..89 ramp UR probability linearly; pull 90 is 100% UR.
+ * Pulls 1..119 use base rates; pulls 120..149 ramp UR probability linearly; pull 150 is 100% UR.
  */
 export function getRatesForPity(nextPityCount: number): RarityThresholds {
   if (nextPityCount >= HARD_PITY) {

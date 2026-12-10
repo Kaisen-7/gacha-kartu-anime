@@ -1,0 +1,213 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { Rarity } from "@prisma/client";
+import { getServerSession } from "@/lib/auth";
+import { computeDailyLimitState } from "@/lib/daily-limit";
+import type { RarityValue } from "@/lib/gacha-rates";
+import { prisma } from "@/lib/prisma";
+import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
+import {
+  PullHistoryList,
+  type PullHistoryEntryDTO,
+} from "@/components/gacha/PullHistoryList";
+
+const PAGE_SIZE = 20;
+const VALID_RARITIES = new Set<RarityValue>(["UR", "SSR", "SR", "R"]);
+
+interface HistoryPageProps {
+  searchParams: Promise<{
+    page?: string;
+    rarity?: string;
+    banner?: string;
+  }>;
+}
+
+async function HistoryContent({
+  searchParams,
+}: {
+  searchParams: HistoryPageProps["searchParams"];
+}) {
+  const session = await getServerSession();
+  if (!session?.user?.id) {
+    redirect("/login");
+  }
+
+  const sp = await searchParams;
+  const rawPage = Number(sp.page ?? "1");
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+  const rarityParam =
+    sp.rarity && VALID_RARITIES.has(sp.rarity as RarityValue)
+      ? (sp.rarity as RarityValue)
+      : "ALL";
+  const bannerParam = sp.banner && sp.banner !== "ALL" ? sp.banner : "ALL";
+
+  const userId = session.user.id;
+  let userSummary: NavbarUserSummary | null = null;
+  let banners: Array<{ id: string; title: string }> = [];
+  let entries: PullHistoryEntryDTO[] = [];
+  let totalPulls = 0;
+  let urCount = 0;
+  let ssrCount = 0;
+  let totalFiltered = 0;
+  let dbOffline = false;
+
+  const whereFilter = {
+    userId,
+    ...(rarityParam !== "ALL" ? { rarity: rarityParam as Rarity } : {}),
+    ...(bannerParam !== "ALL" ? { bannerId: bannerParam } : {}),
+  };
+
+  try {
+    const [
+      user,
+      activeBanners,
+      historyRows,
+      filteredCount,
+      allPullsCount,
+      allUrCount,
+      allSsrCount,
+    ] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          name: true,
+          email: true,
+          dailyPullDate: true,
+          dailyPullsUsed: true,
+          bonusPulls: true,
+          dupePoints: true,
+          currentStreak: true,
+          longestStreak: true,
+          lastStreakDate: true,
+        },
+      }),
+      prisma.banner.findMany({
+        where: { isActive: true },
+        orderBy: { startDate: "asc" },
+        select: { id: true, title: true },
+      }),
+      prisma.pullHistory.findMany({
+        where: whereFilter,
+        include: {
+          card: true,
+          banner: { select: { id: true, title: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      prisma.pullHistory.count({ where: whereFilter }),
+      prisma.pullHistory.count({ where: { userId } }),
+      prisma.pullHistory.count({ where: { userId, rarity: Rarity.UR } }),
+      prisma.pullHistory.count({ where: { userId, rarity: Rarity.SSR } }),
+    ]);
+
+    if (user) {
+      const limit = computeDailyLimitState({
+        dailyPullDate: user.dailyPullDate,
+        dailyPullsUsed: user.dailyPullsUsed,
+        bonusPulls: user.bonusPulls,
+        dupePoints: user.dupePoints,
+        currentStreak: user.currentStreak,
+        longestStreak: user.longestStreak,
+        lastStreakDate: user.lastStreakDate,
+      });
+      userSummary = {
+        name: user.name,
+        email: user.email,
+        dailyRemaining: limit.dailyRemaining,
+        dailyLimit: limit.dailyLimit,
+        bonusPulls: limit.bonusPulls,
+        currentStreak: limit.currentStreak,
+      };
+    }
+
+    banners = activeBanners;
+    totalFiltered = filteredCount;
+    totalPulls = allPullsCount;
+    urCount = allUrCount;
+    ssrCount = allSsrCount;
+
+    entries = historyRows.map((row) => ({
+      id: row.id,
+      createdAtIso: row.createdAt.toISOString(),
+      bannerId: row.banner.id,
+      bannerTitle: row.banner.title,
+      card: {
+        id: row.card.id,
+        name: row.card.name,
+        series: row.card.series,
+        rarity: row.card.rarity as RarityValue,
+        imageUrl: row.card.imageUrl,
+        description: row.card.description,
+      },
+    }));
+  } catch {
+    dbOffline = true;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+
+  return (
+    <>
+      <Navbar user={userSummary} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+        <div className="mb-6">
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">
+            Riwayat Pull
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Catatan kronologis seluruh summon Anda dalam zona waktu WIB
+            (Asia/Jakarta). Ketuk entri mana saja untuk melihat kartu penuh.
+          </p>
+        </div>
+
+        {dbOffline ? (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
+            Database belum dapat dihubungi. Pastikan{" "}
+            <code className="font-mono">DATABASE_URL</code> valid dan skema
+            sudah didorong.
+          </div>
+        ) : (
+          <PullHistoryList
+            entries={entries}
+            banners={banners}
+            stats={{ totalPulls, urCount, ssrCount }}
+            pagination={{
+              page: safePage,
+              pageSize: PAGE_SIZE,
+              totalItems: totalFiltered,
+              totalPages,
+            }}
+            activeFilters={{
+              rarity: rarityParam,
+              bannerId: bannerParam,
+            }}
+          />
+        )}
+      </main>
+    </>
+  );
+}
+
+export default function HistoryPage(props: HistoryPageProps) {
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+      <Suspense
+        fallback={
+          <div className="mx-auto w-full max-w-6xl px-4 py-12">
+            <div className="h-12 w-64 animate-pulse rounded-xl bg-slate-900" />
+            <div className="mt-6 space-y-3">
+              <div className="h-20 animate-pulse rounded-2xl bg-slate-900" />
+              <div className="h-20 animate-pulse rounded-2xl bg-slate-900" />
+              <div className="h-20 animate-pulse rounded-2xl bg-slate-900" />
+            </div>
+          </div>
+        }
+      >
+        <HistoryContent searchParams={props.searchParams} />
+      </Suspense>
+    </div>
+  );
+}

@@ -1,73 +1,102 @@
 import { Suspense } from "react";
 import { getServerSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { computeDailyLimitState, type DailyLimitSnapshot } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
-import { Navbar } from "@/components/ui/Navbar";
-import { BannerView, type BannerViewProps } from "@/components/gacha/BannerView";
+import { prisma } from "@/lib/prisma";
+import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
+import {
+  BannerView,
+  type BannerItem,
+  type BannerPityState,
+} from "@/components/gacha/BannerView";
 
-const FALLBACK_BANNER: BannerViewProps["banner"] = {
-  id: "banner-beyond-journeys-end",
-  title: "Beyond Journey's End — Frieren Rate Up",
-  imageUrl: "/cards/banner-frieren.jpg",
-  costPerPull: 160,
-  cards: [
-    {
-      id: "card-frieren-ur",
-      name: "Frieren",
-      series: "Frieren: Beyond Journey's End",
-      rarity: "UR",
-      imageUrl: "/cards/frieren-ur.jpg",
-      description:
-        "Penyihir elf dari Party Pahlawan yang menjelajah untuk memahami hati manusia.",
-      isLimited: true,
-      isRateUp: true,
-    },
-    {
-      id: "card-gojo-ur",
-      name: "Satoru Gojo",
-      series: "Jujutsu Kaisen",
-      rarity: "UR",
-      imageUrl: "/cards/gojo-ur.jpg",
-      description: "Penyihir jujutsu terkuat pemilik Limitless dan Six Eyes.",
-      isLimited: false,
-      isRateUp: false,
-    },
-  ],
-};
+const FALLBACK_BANNERS: BannerItem[] = [
+  {
+    id: "banner-beyond-journeys-end",
+    title: "Beyond Journey's End — Frieren Rate Up",
+    imageUrl: "/cards/banner-frieren.jpg",
+    cards: [
+      {
+        id: "card-frieren-ur",
+        name: "Frieren",
+        series: "Frieren: Beyond Journey's End",
+        rarity: "UR",
+        imageUrl: "/cards/frieren-ur.jpg",
+        description:
+          "Penyihir elf dari Party Pahlawan yang menjelajah untuk memahami hati manusia.",
+        isLimited: true,
+        isRateUp: true,
+      },
+      {
+        id: "card-gojo-ur",
+        name: "Satoru Gojo",
+        series: "Jujutsu Kaisen",
+        rarity: "UR",
+        imageUrl: "/cards/gojo-ur.jpg",
+        description:
+          "Penyihir jujutsu terkuat pemilik Limitless dan Six Eyes.",
+        isLimited: true,
+        isRateUp: false,
+      },
+    ],
+  },
+];
 
 async function GachaContent() {
   const session = await getServerSession();
   const userId = session?.user?.id ?? null;
 
   let dbOffline = false;
-  let userSummary: {
-    name?: string | null;
-    email?: string | null;
-    coins: number;
-  } | null = null;
-
-  let bannerData = FALLBACK_BANNER;
-  let pityCount = 0;
-  let isGuaranteed = false;
+  let userSummary: NavbarUserSummary | null = null;
+  let limitState: DailyLimitSnapshot | null = null;
+  let bannersData: BannerItem[] = FALLBACK_BANNERS;
+  const pityByBanner: Record<string, BannerPityState> = {};
 
   try {
-    const activeBanner = await prisma.banner.findFirst({
-      where: { isActive: true },
-      orderBy: { startDate: "desc" },
-      include: {
-        cards: {
-          include: { card: true },
+    const [activeBanners, user, pities] = await Promise.all([
+      prisma.banner.findMany({
+        where: { isActive: true },
+        orderBy: { startDate: "asc" },
+        include: {
+          cards: {
+            include: { card: true },
+          },
         },
-      },
-    });
+      }),
+      userId
+        ? prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+              name: true,
+              email: true,
+              dailyPullDate: true,
+              dailyPullsUsed: true,
+              bonusPulls: true,
+              dupePoints: true,
+              currentStreak: true,
+              longestStreak: true,
+              lastStreakDate: true,
+            },
+          })
+        : Promise.resolve(null),
+      userId
+        ? prisma.pityTracker.findMany({
+            where: { userId },
+            select: {
+              bannerId: true,
+              pityCount: true,
+              isGuaranteed: true,
+            },
+          })
+        : Promise.resolve([]),
+    ]);
 
-    if (activeBanner) {
-      bannerData = {
-        id: activeBanner.id,
-        title: activeBanner.title,
-        imageUrl: activeBanner.imageUrl,
-        costPerPull: activeBanner.costPerPull,
-        cards: activeBanner.cards.map((bc) => ({
+    if (activeBanners.length > 0) {
+      bannersData = activeBanners.map((b) => ({
+        id: b.id,
+        title: b.title,
+        imageUrl: b.imageUrl,
+        cards: b.cards.map((bc) => ({
           id: bc.card.id,
           name: bc.card.name,
           series: bc.card.series,
@@ -77,32 +106,37 @@ async function GachaContent() {
           isLimited: bc.card.isLimited,
           isRateUp: bc.isRateUp,
         })),
-      };
-
-      if (userId) {
-        const [user, pity] = await Promise.all([
-          prisma.user.findUnique({
-            where: { id: userId },
-            select: { name: true, email: true, coins: true },
-          }),
-          prisma.pityTracker.findUnique({
-            where: {
-              userId_bannerId: {
-                userId,
-                bannerId: activeBanner.id,
-              },
-            },
-          }),
-        ]);
-
-        if (user) {
-          userSummary = user;
-        }
-        pityCount = pity?.pityCount ?? 0;
-        isGuaranteed = pity?.isGuaranteed ?? false;
-      }
+      }));
     } else {
       dbOffline = true;
+    }
+
+    if (user) {
+      limitState = computeDailyLimitState({
+        dailyPullDate: user.dailyPullDate,
+        dailyPullsUsed: user.dailyPullsUsed,
+        bonusPulls: user.bonusPulls,
+        dupePoints: user.dupePoints,
+        currentStreak: user.currentStreak,
+        longestStreak: user.longestStreak,
+        lastStreakDate: user.lastStreakDate,
+      });
+
+      userSummary = {
+        name: user.name,
+        email: user.email,
+        dailyRemaining: limitState.dailyRemaining,
+        dailyLimit: limitState.dailyLimit,
+        bonusPulls: limitState.bonusPulls,
+        currentStreak: limitState.currentStreak,
+      };
+    }
+
+    for (const p of pities) {
+      pityByBanner[p.bannerId] = {
+        pityCount: p.pityCount,
+        isGuaranteed: p.isGuaranteed,
+      };
     }
   } catch {
     dbOffline = true;
@@ -113,10 +147,9 @@ async function GachaContent() {
       <Navbar user={userSummary} />
       <main className="flex-1">
         <BannerView
-          banner={bannerData}
-          initialCoins={userSummary?.coins ?? null}
-          initialPityCount={pityCount}
-          initialIsGuaranteed={isGuaranteed}
+          banners={bannersData}
+          initialPityByBanner={pityByBanner}
+          initialLimitState={limitState}
           isLoggedIn={Boolean(userId)}
           dbOffline={dbOffline}
         />

@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { computeDailyLimitState } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
-import { Navbar } from "@/components/ui/Navbar";
+import { prisma } from "@/lib/prisma";
+import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import {
   InventoryGrid,
   type InventoryItem,
@@ -23,29 +24,58 @@ async function InventoryContent() {
   }
 
   const userId = session.user.id;
-  let userSummary: {
-    name?: string | null;
-    email?: string | null;
-    coins: number;
-  } | null = null;
+  let userSummary: NavbarUserSummary | null = null;
   let items: InventoryItem[] = [];
+  let totalCatalogCards = 40;
   let dbOffline = false;
 
   try {
-    const [user, userCards] = await Promise.all([
+    const [user, userCards, catalogCount] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
-        select: { name: true, email: true, coins: true },
+        select: {
+          name: true,
+          email: true,
+          dailyPullDate: true,
+          dailyPullsUsed: true,
+          bonusPulls: true,
+          dupePoints: true,
+          currentStreak: true,
+          longestStreak: true,
+          lastStreakDate: true,
+        },
       }),
       prisma.userCard.findMany({
         where: { userId },
         include: { card: true },
         orderBy: { obtainedAt: "desc" },
       }),
+      prisma.card.count(),
     ]);
 
+    if (catalogCount > 0) {
+      totalCatalogCards = catalogCount;
+    }
+
     if (user) {
-      userSummary = user;
+      const limit = computeDailyLimitState({
+        dailyPullDate: user.dailyPullDate,
+        dailyPullsUsed: user.dailyPullsUsed,
+        bonusPulls: user.bonusPulls,
+        dupePoints: user.dupePoints,
+        currentStreak: user.currentStreak,
+        longestStreak: user.longestStreak,
+        lastStreakDate: user.lastStreakDate,
+      });
+
+      userSummary = {
+        name: user.name,
+        email: user.email,
+        dailyRemaining: limit.dailyRemaining,
+        dailyLimit: limit.dailyLimit,
+        bonusPulls: limit.bonusPulls,
+        currentStreak: limit.currentStreak,
+      };
     }
 
     items = userCards
@@ -74,8 +104,8 @@ async function InventoryContent() {
             Inventaris Koleksi
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Lihat seluruh kartu anime yang telah Anda kumpulkan beserta jumlah
-            duplikatnya.
+            Lihat seluruh kartu anime yang telah Anda kumpulkan. Ketuk kartu
+            untuk preview 3D interaktif atau bagikan koleksi UR/SSR Anda.
           </p>
         </div>
 
@@ -86,7 +116,10 @@ async function InventoryContent() {
             sudah didorong via <code className="font-mono">prisma db push</code>.
           </div>
         ) : (
-          <InventoryGrid items={items} />
+          <InventoryGrid
+            items={items}
+            totalCatalogCards={totalCatalogCards}
+          />
         )}
       </main>
     </>

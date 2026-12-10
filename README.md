@@ -1,25 +1,41 @@
-# AnimeCard Gacha — Website Gacha Kartu Anime
+# AnimeCard Gacha — Website Gacha Kartu Anime (v2)
 
-Aplikasi web gacha kartu anime berbasis **Next.js 16 (App Router, TypeScript)**, **Tailwind CSS v4**, **Prisma ORM (PostgreSQL / Neon)**, **Better Auth (Google & Discord)**, dan **Motion (`motion/react`)**.
+Aplikasi web gacha kartu anime berbasis **Next.js 16.5 (App Router, TypeScript, Cache Components)**, **Tailwind CSS v4**, **Prisma ORM (PostgreSQL / Neon)**, **Better Auth (Google OAuth)**, dan **Motion (`motion/react`)**.
 
-Seluruh perhitungan RNG (`node:crypto` `randomInt`), sistem *pity* (Soft Pity pull ke-74, Hard Pity pull ke-90), mekanik 50/50 *Rate Up*, garansi minimal 1 SR pada 10-pull, pemotongan koin, dan pembaruan inventaris dijalankan di sisi server (`src/actions/gacha.ts`) dalam satu `prisma.$transaction`.
+Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jakarta`), konversi duplikat ke *Bonus Pull*, bonus *Streak Harian*, sistem *pity* (Soft Pity pull ke-120, Hard Pity pull ke-150), mekanik 50/50 *Rate Up*, garansi minimal 1 SR pada 10-pull, dan pembaruan inventaris + riwayat pull dijalankan di sisi server (`src/actions/gacha.ts`) dalam satu `prisma.$transaction` dengan row lock `SELECT ... FOR UPDATE`.
 
-## Fitur Utama
+## Fitur Utama v2
 
-- **Server-Side Gacha Engine (`src/lib/gacha-rates.ts`, `src/actions/gacha.ts`):**
-  - Drop rate: UR `0.6%` (Soft Pity pull ke-74, Hard Pity pull ke-90), SSR `2.4%`, SR `12.0%` (garansi minimal 1 SR per 10-pull), R `85.0%`.
-  - Sistem 50/50 untuk kartu UR *Rate Up* lewat `PityTracker.isGuaranteed`.
-  - Transaksi atomik (`prisma.$transaction`) untuk saldo koin, `UserCard` (duplikat menambah `quantity`), `PityTracker`, dan `PullHistory`.
-- **Klaim Koin Harian (`src/actions/reward.ts`):**
-  - Klaim `+160` koin setiap 24 jam sekali via `claimDaily()`.
-- **Animasi Summon & Kartu Holografik (`src/components/gacha/`):**
-  - Aura summon sesuai *rarity* tertinggi (`R` biru, `SR` ungu, `SSR` emas, `UR` pelangi/merah), tombol **Skip**, dan *card flip* 3D.
-  - Efek *tilt* 3D mengikuti kursor dan kilau holografik pada kartu **SSR** dan **UR** (`HoloCard.tsx`).
+- **Limit Harian 100 Pull/Hari & Bonus Pull Persisten (`src/lib/daily-limit.ts`):**
+  - Setiap pengguna mendapat kuota **100 pull per hari** dengan lazy reset otomatis setiap pukul **00:00 WIB (`Asia/Jakarta`, UTC+7)**. Sisa kuota harian hangus saat berganti hari.
+  - `bonusPulls` dan `dupePoints` hasil konversi duplikat maupun bonus streak bersifat **persisten lintas hari**.
+  - Urutan konsumsi saat pull: memakai sisa kuota harian terlebih dahulu, lalu mengambil sisanya dari `bonusPulls`.
+- **Konversi Kartu Duplikat (`100 poin = +1 Bonus Pull`):**
+  - **R duplikat:** `+20 poin` (`0,2` pull)
+  - **SR duplikat:** `+100 poin` (`+1 Bonus Pull`)
+  - **SSR duplikat:** `+500 poin` (`+5 Bonus Pull`)
+  - **UR duplikat:** `+1.500 poin` (`+15 Bonus Pull`)
+  - `UserCard.quantity` tetap bertambah (`xN`) sebagai catatan histori perolehan koleksi.
+- **Streak Harian WIB:**
+  - Pull pertama setiap hari kalender WIB berturut-turut memberikan **`+2` Bonus Pull/hari** hingga maksimal **`+10` Bonus Pull/hari** (Hari ke-1 `+2`, Hari ke-2 `+4`, ..., Hari ke-5 dst. `+10`).
+- **Server-Side Gacha Engine & Pity Lebih Menantang (`src/lib/gacha-rates.ts`, `src/actions/gacha.ts`):**
+  - Base drop rate v2: **UR `0,3%`**, **SSR `1,5%`**, **SR `8,2%`**, **R `90,0%`**.
+  - **Soft Pity:** mulai pull ke-**120**; **Hard Pity:** pull ke-**150** dijamin 100% UR.
+  - **Sistem 50/50 Rate Up** terpisah per banner lewat `PityTracker`.
+  - **Garansi 10-Pull:** minimal 1 kartu SR atau lebih tinggi per 10x pull.
+- **40 Karakter HD (8 Seri) & 3 Banner Aktif (`prisma/seed.ts`):**
+  - Banner 1: *Beyond Journey's End — Frieren Rate Up* (Rate Up: Frieren)
+  - Banner 2: *Cursed Domain — Gojo & Sukuna Rate Up* (Rate Up: Satoru Gojo, Ryomen Sukuna)
+  - Banner 3: *Grand Legends — Luffy, Levi & Tanjiro Rate Up* (Rate Up: Monkey D. Luffy, Levi Ackerman, Tanjiro Kamado)
+  - Seluruh 43 aset gambar HD berada di `public/cards/` dan terdokumentasi di `assets-downloads/ASSETS.md`.
+- **Kartu Holografik 3D Touch-First & Bagikan UR/SSR (`HoloCard.tsx`, `CardPreviewModal.tsx`, `src/lib/share-card.ts`):**
+  - Desain frame bertingkat per rarity (`R`, `SR`, `SSR`, `UR`), flip 3D dua sisi, touch-drag 3D tilt (`Pointer Events` + `touch-action: none` khusus modal/reveal), tap-to-flip, dan tombol **Bagikan** (Web Share API + fallback clipboard) eksklusif untuk kartu **UR** & **SSR**.
 - **Halaman Lengkap:**
-  - `/` — Landing page dan pratinjau banner aktif.
-  - `/gacha` — Banner aktif, 1x/10x Pull, indikator Pity, klaim harian, dan modal Detail Drop Rate.
-  - `/inventory` — Koleksi kartu pengguna dengan filter *Rarity* & *Series* serta badge duplikat (`xN`).
-  - `/login` — Autentikasi Better Auth (Google & Discord).
+  - `/` — Landing page ringkasan fitur v2 dan pratinjau banner aktif.
+  - `/gacha` — Tab 3 banner aktif, panel kuota harian + bonus pull + streak harian, 1x/10x Pull, indikator Pity, dan modal Detail Drop Rate v2.
+  - `/inventory` — Progres koleksi unik (`X / 40 Kartu Unik`), filter Rarity & Series, serta modal preview 3D interaktif.
+  - `/history` — Halaman riwayat pull kronologis (zona waktu WIB, paginasi 20 entri/halaman, filter Rarity & Banner, statistik UR/SSR).
+  - `/login` — Autentikasi Better Auth (Google OAuth).
 
 ## Cara Menjalankan di Lokal
 
@@ -29,24 +45,14 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), sistem *pity* (Soft Pity pu
    ```
 
 2. **Siapkan variabel lingkungan (`.env.local`):**
-   Salin `.env.example` ke `.env.local` lalu isi nilainya:
-   ```bash
-   cp .env.example .env.local
-   ```
-   Variabel yang digunakan:
-   - `DATABASE_URL` (PostgreSQL pooled URL, mis. Neon)
-   - `DIRECT_URL` (PostgreSQL direct / non-pooler URL untuk migrasi Prisma)
-   - `BETTER_AUTH_SECRET` (string acak rahasia untuk Better Auth)
-   - `BETTER_AUTH_URL` (`http://localhost:3000` di lokal)
-   - `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET`
-   - `DISCORD_CLIENT_ID` & `DISCORD_CLIENT_SECRET`
+   Salin `.env.example` ke `.env.local` lalu isi nilainya (`DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
 
-3. **Sinkronkan skema Prisma & isi data awal:**
-   > Catatan: Prisma CLI membaca `.env`, atau muat `.env.local` ke shell sebelum menjalankan perintah.
+3. **Sinkronkan skema Prisma & isi data seed v2:**
+   > Catatan: Untuk migrasi dari v1 yang menghapus kolom lama (`User.coins`, `User.lastDailyAt`, `Banner.costPerPull`), pastikan backup DB terlebih dahulu sebelum menambahkan `--accept-data-loss`.
    ```bash
    set -a && source .env.local && set +a
    npx prisma generate
-   npx prisma db push
+   npx prisma db push --accept-data-loss
    npx prisma db seed
    ```
 
@@ -56,25 +62,11 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), sistem *pity* (Soft Pity pu
    ```
    Buka `http://localhost:3000`.
 
-## Cara Menambah Kartu Baru
+## Operasional Produksi: Publikasi Google OAuth
 
-1. Unduh gambar kartu potret (disarankan rasio 2:3, format JPG/WebP, < 500 KB) ke `public/cards/`, lalu catat URL sumber dan pemegang hak ciptanya di `assets-downloads/ASSETS.md`.
-2. Tambahkan entri kartu ke array `SEED_CARDS` di `prisma/seed.ts` dengan `id` unik, `rarity`, `series`, `imageUrl` (`/cards/nama-file.jpg`), dan `isRateUp`.
-3. Jalankan ulang seed (bersifat *idempotent*):
-   ```bash
-   set -a && source .env.local && set +a
-   npx prisma db seed
-   ```
-
-## Deploy ke Vercel
-
-1. Push repositori ke GitHub (pastikan `.env.local` tetap diabaikan oleh `.gitignore`).
-2. Hubungkan repositori ke proyek baru di **Vercel**.
-3. Masukkan seluruh *Environment Variables* dari `.env.example` di **Vercel Project Settings → Environment Variables** (ubah `BETTER_AUTH_URL` ke domain produksi Vercel, serta tambahkan callback URL OAuth `/api/auth/callback/google` dan `/api/auth/callback/discord` di konsol Google/Discord).
-4. Jalankan `npx prisma db push` dan `npx prisma db seed` terhadap database produksi Neon sebelum atau saat rilis pertama.
-
-## Kredensial / Akses yang Masih Dibutuhkan
-
-- **Neon PostgreSQL (`DATABASE_URL`, `DIRECT_URL`):** Dibutuhkan untuk menjalankan `npx prisma db push`, `npx prisma db seed`, login, transaksi gacha, dan inventaris.
-- **Google & Discord OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `BETTER_AUTH_SECRET`):** Dibutuhkan agar tombol login OAuth bekerja secara *live*.
-- **Cloudflare R2 (Opsional — Phase 5):** Jika aset kartu dipindahkan dari `public/cards/` ke R2 (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL`), daftarkan domain R2 di `images.remotePatterns` pada `next.config.ts`.
+Agar seluruh pengguna Google (di luar daftar *Test Users* pengembangan) dapat masuk secara terbuka di produksi:
+1. Buka **Google Cloud Console → Google Auth Platform → Clients** dan pastikan:
+   - Authorized JavaScript Origins memuat `https://gacha-kartu-anime.vercel.app`
+   - Authorized Redirect URIs memuat `https://gacha-kartu-anime.vercel.app/api/auth/callback/google`
+2. Pada **Google Auth Platform → Data Access**, pastikan hanya *non-sensitive scopes* (`openid`, `email`, `profile`) yang digunakan.
+3. Pada **Google Auth Platform → Audience**, klik **Publish App** untuk mengubah status dari *Testing* menjadi **In Production**.

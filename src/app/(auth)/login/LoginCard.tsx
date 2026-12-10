@@ -59,8 +59,8 @@ export function LoginCard({ googleConfigured }: LoginCardProps) {
           Masuk ke Gacha Kartu Anime
         </h1>
         <p className="mt-2 text-sm text-slate-400">
-          Masuk untuk menyimpan koleksi kartu, melacak pity banner, dan klaim
-          koin harian.
+          Masuk untuk menyimpan koleksi kartu, melacak pity multi-banner,
+          mendapatkan kuota 100 pull/hari, streak harian, dan konversi duplikat.
         </p>
       </div>
 

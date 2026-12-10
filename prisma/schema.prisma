@@ -16,15 +16,20 @@ enum Rarity {
 }
 
 model User {
-  id            String        @id @default(cuid())
-  name          String?
-  email         String        @unique
-  emailVerified Boolean       @default(false)
-  image         String?
-  coins         Int           @default(1600) // Modal awal 10-pull
-  lastDailyAt   DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id             String        @id @default(cuid())
+  name           String?
+  email          String        @unique
+  emailVerified  Boolean       @default(false)
+  image          String?
+  dailyPullDate  String?       // Kunci tanggal kalender WIB (YYYY-MM-DD)
+  dailyPullsUsed Int           @default(0)
+  bonusPulls     Int           @default(0)
+  dupePoints     Int           @default(0)
+  currentStreak  Int           @default(0)
+  longestStreak  Int           @default(0)
+  lastStreakDate String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   sessions      Session[]
   accounts      Account[]
@@ -92,13 +97,12 @@ model Card {
 }
 
 model Banner {
-  id          String        @id @default(cuid())
-  title       String
-  imageUrl    String
-  costPerPull Int           @default(160)
-  isActive    Boolean       @default(true)
-  startDate   DateTime      @default(now())
-  endDate     DateTime?
+  id        String        @id @default(cuid())
+  title     String
+  imageUrl  String
+  isActive  Boolean       @default(true)
+  startDate DateTime      @default(now())
+  endDate   DateTime?
 
   cards     BannerCard[]
   pities    PityTracker[]
@@ -154,4 +158,6 @@ model PullHistory {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
   card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

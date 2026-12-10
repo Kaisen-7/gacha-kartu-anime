@@ -1,53 +1,100 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Layers, LogIn, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  Flame,
+  Layers,
+  LogIn,
+  Repeat2,
+  ShieldCheck,
+  Sparkles,
+  Ticket,
+} from "lucide-react";
 import { getServerSession } from "@/lib/auth";
+import { computeDailyLimitState } from "@/lib/daily-limit";
+import {
+  DAILY_PULL_LIMIT,
+  HARD_PITY,
+  SOFT_PITY_START,
+  STREAK_BONUS_PER_DAY,
+  STREAK_MAX_BONUS_PULLS,
+} from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
-import { Navbar } from "@/components/ui/Navbar";
+import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 
 async function HomeContent() {
   const session = await getServerSession();
   const userId = session?.user?.id ?? null;
 
-  let userSummary: {
-    name?: string | null;
-    email?: string | null;
-    coins: number;
-  } | null = null;
-
-  let activeBanner: {
+  let userSummary: NavbarUserSummary | null = null;
+  let activeBanners: Array<{
     id: string;
     title: string;
     imageUrl: string;
-    costPerPull: number;
-  } | null = null;
+  }> = [];
+  let totalCardsCount = 40;
 
   try {
-    const [banner, user] = await Promise.all([
-      prisma.banner.findFirst({
+    const [banners, cardCount, user] = await Promise.all([
+      prisma.banner.findMany({
         where: { isActive: true },
-        orderBy: { startDate: "desc" },
+        orderBy: { startDate: "asc" },
         select: {
           id: true,
           title: true,
           imageUrl: true,
-          costPerPull: true,
         },
       }),
+      prisma.card.count(),
       userId
         ? prisma.user.findUnique({
             where: { id: userId },
-            select: { name: true, email: true, coins: true },
+            select: {
+              name: true,
+              email: true,
+              dailyPullDate: true,
+              dailyPullsUsed: true,
+              bonusPulls: true,
+              dupePoints: true,
+              currentStreak: true,
+              longestStreak: true,
+              lastStreakDate: true,
+            },
           })
         : Promise.resolve(null),
     ]);
 
-    activeBanner = banner;
-    userSummary = user;
+    activeBanners = banners;
+    if (cardCount > 0) {
+      totalCardsCount = cardCount;
+    }
+
+    if (user) {
+      const limit = computeDailyLimitState({
+        dailyPullDate: user.dailyPullDate,
+        dailyPullsUsed: user.dailyPullsUsed,
+        bonusPulls: user.bonusPulls,
+        dupePoints: user.dupePoints,
+        currentStreak: user.currentStreak,
+        longestStreak: user.longestStreak,
+        lastStreakDate: user.lastStreakDate,
+      });
+      userSummary = {
+        name: user.name,
+        email: user.email,
+        dailyRemaining: limit.dailyRemaining,
+        dailyLimit: limit.dailyLimit,
+        bonusPulls: limit.bonusPulls,
+        currentStreak: limit.currentStreak,
+      };
+    }
   } catch {
     // Tetap tampilkan landing page bila DB belum terhubung/di-seed
   }
+
+  const featuredBanner = activeBanners[0];
+  const bannerCount = activeBanners.length > 0 ? activeBanners.length : 3;
 
   return (
     <>
@@ -55,11 +102,11 @@ async function HomeContent() {
       <main className="relative flex-1 overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(244,63,94,0.16),_transparent_45%),radial-gradient(circle_at_bottom_right,_rgba(99,102,241,0.18),_transparent_45%)]" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 lg:grid-cols-[1.2fr_1fr] lg:py-20">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-[1.2fr_1fr] lg:py-20">
           <div className="space-y-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Server-Side RNG & Holografik 3D
+              {totalCardsCount} Karakter HD · {bannerCount} Banner Aktif
             </span>
 
             <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
@@ -67,15 +114,16 @@ async function HomeContent() {
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-300">
-              Lakukan summon 1x atau 10x dengan sistem Soft & Hard Pity
-              transparan, garansi 50/50 Rate Up, animasi flip kartu 3D, serta
-              efek kilau holografik khusus kartu SSR dan UR.
+              Nikmati kuota {DAILY_PULL_LIMIT} pull setiap hari (reset 00:00 WIB),
+              konversi kartu duplikat menjadi Bonus Pull, bonus Streak Harian,
+              serta sistem Soft Pity {SOFT_PITY_START} / Hard Pity {HARD_PITY}{" "}
+              dengan kartu holografik 3D dua sisi.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5">
               <Link
                 href="/gacha"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:brightness-110"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:brightness-110"
               >
                 <Sparkles className="h-4 w-4" />
                 Mulai Summon
@@ -84,7 +132,7 @@ async function HomeContent() {
 
               <Link
                 href="/inventory"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-white/10"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 <Layers className="h-4 w-4 text-indigo-300" />
                 Lihat Inventaris
@@ -93,47 +141,64 @@ async function HomeContent() {
               {!userId && (
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-5 py-3.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/20"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-5 py-3 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/20"
                 >
                   <LogIn className="h-4 w-4" />
-                  Masuk (Bonus 1.600 Koin)
+                  Masuk dengan Google
                 </Link>
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-2 text-xs text-slate-300">
+            <div className="grid grid-cols-2 gap-3 pt-2 text-xs text-slate-300 sm:grid-cols-4">
               <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
-                <p className="font-bold text-white">Modal Awal</p>
-                <p className="mt-0.5 text-amber-300">1.600 Koin (10-Pull)</p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
-                <p className="font-bold text-white">Hard Pity</p>
-                <p className="mt-0.5 text-rose-300">Pull ke-90 Pasti UR</p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
-                <p className="font-bold text-white">Anti-Tamper</p>
-                <p className="mt-0.5 inline-flex items-center gap-1 text-emerald-300">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Transaksi DB
+                <p className="inline-flex items-center gap-1 font-bold text-white">
+                  <Ticket className="h-3.5 w-3.5 text-sky-400" />
+                  Limit Harian
                 </p>
+                <p className="mt-1 text-sky-300">{DAILY_PULL_LIMIT} Pull / Hari</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
+                <p className="inline-flex items-center gap-1 font-bold text-white">
+                  <Flame className="h-3.5 w-3.5 text-orange-400" />
+                  Streak Harian
+                </p>
+                <p className="mt-1 text-orange-300">
+                  +{STREAK_BONUS_PER_DAY} s/d +{STREAK_MAX_BONUS_PULLS} Pull
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
+                <p className="inline-flex items-center gap-1 font-bold text-white">
+                  <Repeat2 className="h-3.5 w-3.5 text-amber-400" />
+                  Duplikat
+                </p>
+                <p className="mt-1 text-amber-300">Jadi Bonus Pull</p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
+                <p className="inline-flex items-center gap-1 font-bold text-white">
+                  <ShieldCheck className="h-3.5 w-3.5 text-rose-400" />
+                  Hard Pity
+                </p>
+                <p className="mt-1 text-rose-300">Pull ke-{HARD_PITY} UR</p>
               </div>
             </div>
           </div>
 
           <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl backdrop-blur">
             <p className="text-xs font-bold uppercase tracking-wider text-rose-300">
-              {activeBanner ? "Banner Aktif Sekarang" : "Pratinjau Banner"}
+              {activeBanners.length > 0
+                ? `${activeBanners.length} Banner Aktif Sekarang`
+                : "Pratinjau Banner"}
             </p>
             <h2 className="mt-1 text-xl font-bold text-white">
-              {activeBanner?.title ?? "Beyond Journey's End — Frieren Rate Up"}
+              {featuredBanner?.title ?? "Beyond Journey's End — Frieren Rate Up"}
             </h2>
 
             <div className="mt-4 flex items-center gap-5">
               <div className="relative h-48 w-32 shrink-0 overflow-hidden rounded-2xl border border-white/15 shadow-lg">
                 <Image
-                  src={activeBanner?.imageUrl ?? "/cards/banner-frieren.jpg"}
+                  src={featuredBanner?.imageUrl ?? "/cards/banner-frieren.jpg"}
                   alt={
-                    activeBanner?.title ??
+                    featuredBanner?.title ??
                     "Beyond Journey's End — Frieren Rate Up"
                   }
                   fill
@@ -143,17 +208,18 @@ async function HomeContent() {
               </div>
               <div className="space-y-3 text-sm text-slate-300">
                 <p>
-                  Dapatkan kartu <strong>UR Frieren</strong> beserta karakter
-                  dari Jujutsu Kaisen, Solo Leveling, dan Chainsaw Man.
+                  Koleksi {totalCardsCount} karakter HD dari 8 seri anime
+                  populer (Frieren, Jujutsu Kaisen, Attack on Titan, Demon
+                  Slayer, One Piece, Solo Leveling, Chainsaw Man, Spy x Family).
                 </p>
-                <p className="text-xs text-amber-300">
-                  Biaya: {activeBanner?.costPerPull ?? 160} Koin / pull
+                <p className="text-xs text-sky-300">
+                  Gratis {DAILY_PULL_LIMIT} Pull/hari · Reset 00:00 WIB
                 </p>
                 <Link
                   href="/gacha"
                   className="inline-flex items-center gap-1.5 text-xs font-bold text-white underline decoration-rose-400 underline-offset-4 hover:text-rose-300"
                 >
-                  Buka halaman banner <ArrowRight className="h-3.5 w-3.5" />
+                  Pilih banner & summon <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
