@@ -6,8 +6,6 @@ import { prisma } from "@/lib/prisma";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim() ?? "";
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "";
-const discordClientId = process.env.DISCORD_CLIENT_ID?.trim() ?? "";
-const discordClientSecret = process.env.DISCORD_CLIENT_SECRET?.trim() ?? "";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -26,14 +24,6 @@ export const auth = betterAuth({
           },
         }
       : {}),
-    ...(discordClientId && discordClientSecret
-      ? {
-          discord: {
-            clientId: discordClientId,
-            clientSecret: discordClientSecret,
-          },
-        }
-      : {}),
   },
   plugins: [nextCookies()],
 });
@@ -41,7 +31,6 @@ export const auth = betterAuth({
 export function getAuthProviderStatus() {
   return {
     googleConfigured: Boolean(googleClientId && googleClientSecret),
-    discordConfigured: Boolean(discordClientId && discordClientSecret),
   };
 }
 

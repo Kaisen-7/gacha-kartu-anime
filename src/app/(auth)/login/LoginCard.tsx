@@ -6,26 +6,21 @@ import { signIn } from "@/lib/auth-client";
 
 interface LoginCardProps {
   googleConfigured: boolean;
-  discordConfigured: boolean;
 }
 
-export function LoginCard({
-  googleConfigured,
-  discordConfigured,
-}: LoginCardProps) {
-  const [loadingProvider, setLoadingProvider] = useState<
-    "google" | "discord" | null
-  >(null);
+export function LoginCard({ googleConfigured }: LoginCardProps) {
+  const [loadingProvider, setLoadingProvider] = useState<"google" | null>(
+    null
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  async function handleOAuthSignIn(provider: "google" | "discord") {
+  async function handleOAuthSignIn(provider: "google") {
     setErrorMessage(null);
-    const isConfigured =
-      provider === "google" ? googleConfigured : discordConfigured;
+    const isConfigured = googleConfigured;
 
     if (!isConfigured) {
       setErrorMessage(
-        `Provider ${provider === "google" ? "Google" : "Discord"} belum dikonfigurasi di environment (.env.local).`
+        "Provider Google belum dikonfigurasi di environment (.env.local)."
       );
       return;
     }
@@ -52,7 +47,7 @@ export function LoginCard({
     }
   }
 
-  const anyMissing = !googleConfigured || !discordConfigured;
+  const anyMissing = !googleConfigured;
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900/80 p-8 shadow-2xl backdrop-blur-xl">
@@ -77,11 +72,7 @@ export function LoginCard({
               Provider OAuth belum sepenuhnya dikonfigurasi
             </p>
             <p className="mt-1 text-amber-200/80">
-              {!googleConfigured && !discordConfigured
-                ? "GOOGLE_CLIENT_ID/SECRET dan DISCORD_CLIENT_ID/SECRET masih kosong di .env.local."
-                : !googleConfigured
-                  ? "GOOGLE_CLIENT_ID/SECRET masih kosong di .env.local."
-                  : "DISCORD_CLIENT_ID/SECRET masih kosong di .env.local."}
+              GOOGLE_CLIENT_ID/SECRET masih kosong di .env.local.
             </p>
           </div>
         </div>
@@ -105,18 +96,6 @@ export function LoginCard({
           {loadingProvider === "google"
             ? "Menghubungkan ke Google..."
             : "Masuk dengan Google"}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleOAuthSignIn("discord")}
-          disabled={loadingProvider !== null}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-indigo-400/30 bg-[#5865F2] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#4752C4] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <LogIn className="h-4 w-4" />
-          {loadingProvider === "discord"
-            ? "Menghubungkan ke Discord..."
-            : "Masuk dengan Discord"}
         </button>
       </div>
     </div>

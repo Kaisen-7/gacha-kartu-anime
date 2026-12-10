@@ -5,13 +5,8 @@ import { getAuthProviderStatus } from "@/lib/auth";
 import { LoginCard } from "./LoginCard";
 
 async function LoginContent() {
-  const { googleConfigured, discordConfigured } = getAuthProviderStatus();
-  return (
-    <LoginCard
-      googleConfigured={googleConfigured}
-      discordConfigured={discordConfigured}
-    />
-  );
+  const { googleConfigured } = getAuthProviderStatus();
+  return <LoginCard googleConfigured={googleConfigured} />;
 }
 
 export default function LoginPage() {
