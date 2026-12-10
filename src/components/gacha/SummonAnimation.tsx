@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, FastForward, Share2, Sparkles, X } from "lucide-react";
 import type { PullConversionSummary, PulledCardDTO } from "@/actions/gacha";
@@ -94,6 +94,10 @@ export function SummonAnimation({
 }: SummonAnimationProps) {
   const highestRarity = getHighestRarity(cards);
   const aura = AURA_CONFIG[highestRarity];
+  const revealOrder = useMemo(
+    () => [...cards].sort((a, b) => RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity]),
+    [cards]
+  );
 
   const [phase, setPhase] = useState<"aura" | "reveal" | "summary">("aura");
   const [revealIndex, setRevealIndex] = useState(0);
@@ -116,7 +120,7 @@ export function SummonAnimation({
 
   function handleNextCard() {
     setShareFeedback(null);
-    if (revealIndex + 1 >= cards.length) {
+    if (revealIndex + 1 >= revealOrder.length) {
       setPhase("summary");
       return;
     }
@@ -145,7 +149,7 @@ export function SummonAnimation({
     }
   }
 
-  const currentCard = cards[revealIndex];
+  const currentCard = revealOrder[revealIndex];
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-y-auto bg-slate-950/95 p-4 backdrop-blur-xl">
@@ -218,7 +222,7 @@ export function SummonAnimation({
           >
             <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-widest text-slate-300">
-                Kartu {revealIndex + 1} / {cards.length}
+                Kartu {revealIndex + 1} / {revealOrder.length}
               </span>
               {currentCard.isNew ? (
                 <span className="rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
@@ -286,7 +290,7 @@ export function SummonAnimation({
                 onClick={handleNextCard}
                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-white px-6 py-2.5 text-sm font-bold text-slate-950 shadow-lg transition hover:bg-slate-200"
               >
-                {revealIndex + 1 >= cards.length
+                {revealIndex + 1 >= revealOrder.length
                   ? "Lihat Ringkasan"
                   : "Kartu Berikutnya"}
               </button>

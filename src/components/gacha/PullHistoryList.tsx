@@ -37,7 +37,10 @@ export interface PullHistoryListProps {
     totalPulls: number;
     urCount: number;
     ssrCount: number;
+    srCount: number;
+    uniqueCards: number;
   };
+  totalCatalogCards: number;
   pagination: {
     page: number;
     pageSize: number;
@@ -85,11 +88,49 @@ export function PullHistoryList({
   entries,
   banners,
   stats,
+  totalCatalogCards,
   pagination,
   activeFilters,
 }: PullHistoryListProps) {
   const router = useRouter();
   const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
+
+  const rCount = Math.max(
+    0,
+    stats.totalPulls - stats.urCount - stats.ssrCount - stats.srCount
+  );
+  const distribution = [
+    {
+      rarity: "UR" as const,
+      count: stats.urCount,
+      barClass: "bg-gradient-to-r from-rose-500 to-amber-400",
+      textClass: "text-rose-300",
+    },
+    {
+      rarity: "SSR" as const,
+      count: stats.ssrCount,
+      barClass: "bg-amber-400",
+      textClass: "text-amber-300",
+    },
+    {
+      rarity: "SR" as const,
+      count: stats.srCount,
+      barClass: "bg-purple-500",
+      textClass: "text-purple-300",
+    },
+    {
+      rarity: "R" as const,
+      count: rCount,
+      barClass: "bg-sky-500",
+      textClass: "text-sky-300",
+    },
+  ].map((row) => ({
+    ...row,
+    pct:
+      stats.totalPulls > 0
+        ? Math.round((row.count / stats.totalPulls) * 1000) / 10
+        : 0,
+  }));
 
   function buildUrl(nextRarity: string, nextBanner: string, nextPage: number) {
     const params = new URLSearchParams();
@@ -113,24 +154,66 @@ export function PullHistoryList({
   return (
     <div className="space-y-6">
       {/* Stats Summary */}
-      <div className="grid grid-cols-3 gap-3 text-xs sm:gap-4 sm:text-sm">
-        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5 sm:p-4">
-          <p className="font-semibold text-slate-400">Total Pull</p>
-          <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
-            {stats.totalPulls.toLocaleString("id-ID")}
-          </p>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4 sm:gap-4 sm:text-sm">
+          <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-3.5 sm:p-4">
+            <p className="font-semibold text-slate-400">Total Pull</p>
+            <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+              {stats.totalPulls.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 p-3.5 sm:p-4">
+            <p className="font-semibold text-rose-300">Perolehan UR</p>
+            <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+              {stats.urCount.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 sm:p-4">
+            <p className="font-semibold text-amber-300">Perolehan SSR</p>
+            <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+              {stats.ssrCount.toLocaleString("id-ID")}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-purple-400/30 bg-purple-500/10 p-3.5 sm:p-4">
+            <p className="font-semibold text-purple-300">Perolehan SR</p>
+            <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
+              {stats.srCount.toLocaleString("id-ID")}
+            </p>
+          </div>
         </div>
-        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 p-3.5 sm:p-4">
-          <p className="font-semibold text-rose-300">Perolehan UR</p>
-          <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
-            {stats.urCount.toLocaleString("id-ID")}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 sm:p-4">
-          <p className="font-semibold text-amber-300">Perolehan SSR</p>
-          <p className="mt-1 text-xl font-extrabold text-white sm:text-2xl">
-            {stats.ssrCount.toLocaleString("id-ID")}
-          </p>
+
+        {/* Rarity Distribution & Unique Cards */}
+        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-bold uppercase tracking-wider text-slate-400">
+              Distribusi Rarity
+            </span>
+            <span className="text-slate-300">
+              Kartu unik pernah diperoleh:{" "}
+              <strong className="text-white">
+                {stats.uniqueCards} / {totalCatalogCards}
+              </strong>
+            </span>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-4">
+            {distribution.map((d) => (
+              <div key={d.rarity} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className={`font-bold ${d.textClass}`}>{d.rarity}</span>
+                  <span className="text-slate-300">
+                    {d.pct}% ({d.count.toLocaleString("id-ID")})
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                  <div
+                    className={`h-full rounded-full transition-all ${d.barClass}`}
+                    style={{ width: `${Math.min(100, d.pct)}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

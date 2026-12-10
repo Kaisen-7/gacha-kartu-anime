@@ -69,7 +69,7 @@ const RARITY_STYLES: Record<
     backBg: "from-slate-900 via-purple-950/40 to-slate-950",
   },
   SSR: {
-    outerBorder: "border-amber-400/80 bg-slate-900",
+    outerBorder: "border-transparent bg-slate-950",
     innerRim: "border-amber-200/45",
     badge:
       "border border-amber-200/60 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 text-slate-950",
@@ -317,10 +317,22 @@ export function HoloCard({
           </div>
         )}
 
+        {/* SSR Animated Gold Rim */}
+        {rarity === "SSR" && (
+          <div
+            aria-hidden="true"
+            className="holo-gold-border pointer-events-none absolute inset-0 rounded-2xl bg-[linear-gradient(125deg,#fbbf24,#f59e0b,#fde68a,#f59e0b)] p-[2px]"
+          >
+            <div className="h-full w-full rounded-[14px] bg-slate-950" />
+          </div>
+        )}
+
         {/* Artwork Container */}
         <div
           className={`relative h-full w-full overflow-hidden rounded-[14px] bg-slate-900 ${
-            rarity === "UR" ? "m-[2px] h-[calc(100%-4px)] w-[calc(100%-4px)]" : ""
+            rarity === "UR" || rarity === "SSR"
+              ? "m-[2px] h-[calc(100%-4px)] w-[calc(100%-4px)]"
+              : ""
           }`}
         >
           <Image
@@ -471,6 +483,12 @@ export function HoloCard({
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-rose-400/70"
+            />
+          )}
+          {rarity === "SSR" && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-amber-400/70"
             />
           )}
 

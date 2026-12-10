@@ -48,6 +48,9 @@ async function HistoryContent({
   let totalPulls = 0;
   let urCount = 0;
   let ssrCount = 0;
+  let srCount = 0;
+  let uniqueCards = 0;
+  let totalCatalogCards = 0;
   let totalFiltered = 0;
   let dbOffline = false;
 
@@ -66,6 +69,9 @@ async function HistoryContent({
       allPullsCount,
       allUrCount,
       allSsrCount,
+      allSrCount,
+      distinctPulledCards,
+      catalogCount,
     ] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
@@ -100,6 +106,13 @@ async function HistoryContent({
       prisma.pullHistory.count({ where: { userId } }),
       prisma.pullHistory.count({ where: { userId, rarity: Rarity.UR } }),
       prisma.pullHistory.count({ where: { userId, rarity: Rarity.SSR } }),
+      prisma.pullHistory.count({ where: { userId, rarity: Rarity.SR } }),
+      prisma.pullHistory.findMany({
+        where: { userId },
+        select: { cardId: true },
+        distinct: ["cardId"],
+      }),
+      prisma.card.count(),
     ]);
 
     if (user) {
@@ -127,6 +140,9 @@ async function HistoryContent({
     totalPulls = allPullsCount;
     urCount = allUrCount;
     ssrCount = allSsrCount;
+    srCount = allSrCount;
+    uniqueCards = distinctPulledCards.length;
+    totalCatalogCards = catalogCount;
 
     entries = historyRows.map((row) => ({
       id: row.id,
@@ -173,7 +189,8 @@ async function HistoryContent({
           <PullHistoryList
             entries={entries}
             banners={banners}
-            stats={{ totalPulls, urCount, ssrCount }}
+            stats={{ totalPulls, urCount, ssrCount, srCount, uniqueCards }}
+            totalCatalogCards={totalCatalogCards}
             pagination={{
               page: safePage,
               pageSize: PAGE_SIZE,

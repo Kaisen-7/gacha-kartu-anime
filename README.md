@@ -1,10 +1,10 @@
-# AnimeCard Gacha — Website Gacha Kartu Anime (v2)
+# AnimeCard Gacha — Website Gacha Kartu Anime (v3)
 
 Aplikasi web gacha kartu anime berbasis **Next.js 16.5 (App Router, TypeScript, Cache Components)**, **Tailwind CSS v4**, **Prisma ORM (PostgreSQL / Neon)**, **Better Auth (Google OAuth)**, dan **Motion (`motion/react`)**.
 
 Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jakarta`), konversi duplikat ke *Bonus Pull*, bonus *Streak Harian*, sistem *pity* (Soft Pity pull ke-120, Hard Pity pull ke-150), mekanik 50/50 *Rate Up*, garansi minimal 1 SR pada 10-pull, dan pembaruan inventaris + riwayat pull dijalankan di sisi server (`src/actions/gacha.ts`) dalam satu `prisma.$transaction` dengan row lock `SELECT ... FOR UPDATE`.
 
-## Fitur Utama v2
+## Fitur Utama v3
 
 - **Limit Harian 100 Pull/Hari & Bonus Pull Persisten (`src/lib/daily-limit.ts`):**
   - Setiap pengguna mendapat kuota **100 pull per hari** dengan lazy reset otomatis setiap pukul **00:00 WIB (`Asia/Jakarta`, UTC+7)**. Sisa kuota harian hangus saat berganti hari.
@@ -23,18 +23,22 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jak
   - **Soft Pity:** mulai pull ke-**120**; **Hard Pity:** pull ke-**150** dijamin 100% UR.
   - **Sistem 50/50 Rate Up** terpisah per banner lewat `PityTracker`.
   - **Garansi 10-Pull:** minimal 1 kartu SR atau lebih tinggi per 10x pull.
-- **40 Karakter HD (8 Seri) & 3 Banner Aktif (`prisma/seed.ts`):**
+- **84 Karakter HD (18 Seri) & 5 Banner Aktif (`prisma/seed.ts`):**
   - Banner 1: *Beyond Journey's End — Frieren Rate Up* (Rate Up: Frieren)
   - Banner 2: *Cursed Domain — Gojo & Sukuna Rate Up* (Rate Up: Satoru Gojo, Ryomen Sukuna)
   - Banner 3: *Grand Legends — Luffy, Levi & Tanjiro Rate Up* (Rate Up: Monkey D. Luffy, Levi Ackerman, Tanjiro Kamado)
-  - Seluruh 43 aset gambar HD berada di `public/cards/` dan terdokumentasi di `assets-downloads/ASSETS.md`.
-- **Kartu Holografik 3D Touch-First & Bagikan UR/SSR (`HoloCard.tsx`, `CardPreviewModal.tsx`, `src/lib/share-card.ts`):**
-  - Desain frame bertingkat per rarity (`R`, `SR`, `SSR`, `UR`), flip 3D dua sisi, touch-drag 3D tilt (`Pointer Events` + `touch-action: none` khusus modal/reveal), tap-to-flip, dan tombol **Bagikan** (Web Share API + fallback clipboard) eksklusif untuk kartu **UR** & **SSR**.
+  - Banner 4: *Shonen Legends — Naruto & Goku Rate Up* (Rate Up: Naruto Uzumaki, Son Goku)
+  - Banner 5: *Unbound Heroes — Ichigo, Saitama, Gon & Asta Rate Up* (Rate Up: Ichigo Kurosaki, Saitama, Gon Freecss, Asta)
+  - Seluruh 89 aset gambar HD berada di `public/cards/` dan terdokumentasi di `assets-downloads/ASSETS.md`.
+- **Kartu Holografik 3D Touch-First, Foil SSR Beranimasi & Bagikan UR/SSR (`HoloCard.tsx`, `CardPreviewModal.tsx`, `src/lib/share-card.ts`):**
+  - Desain frame bertingkat per rarity (`R`, `SR`, `SSR` border emas beranimasi `holo-gold-border`, `UR` border prismatik beranimasi `holo-prismatic-border`), flip 3D dua sisi, touch-drag 3D tilt (`Pointer Events` + `touch-action: none` khusus modal/reveal), tap-to-flip, tombol **Lihat di Inventaris**, dan tombol **Bagikan** (Web Share API + fallback clipboard) eksklusif untuk kartu **UR** & **SSR**.
+- **Urutan Reveal Summon (`SummonAnimation.tsx`):**
+  - Fase reveal menampilkan kartu terurut dari rarity terendah ke tertinggi (`R → SR → SSR → UR`) untuk ketegangan maksimal, sementara layar ringkasan tetap mempertahankan urutan pull asli.
 - **Halaman Lengkap:**
-  - `/` — Landing page ringkasan fitur v2 dan pratinjau banner aktif.
-  - `/gacha` — Tab 3 banner aktif, panel kuota harian + bonus pull + streak harian, 1x/10x Pull, indikator Pity, dan modal Detail Drop Rate v2.
-  - `/inventory` — Progres koleksi unik (`X / 40 Kartu Unik`), filter Rarity & Series, serta modal preview 3D interaktif.
-  - `/history` — Halaman riwayat pull kronologis (zona waktu WIB, paginasi 20 entri/halaman, filter Rarity & Banner, statistik UR/SSR).
+  - `/` — Landing page dinamis dengan jumlah seri aktual (18 seri), ringkasan mekanik, showcase 5 banner aktif, dan footer global.
+  - `/gacha` — Tab 5 banner aktif responsif, strip kartu Rate Up interaktif, panel kuota harian + bonus pull + streak harian, 1x/10x Pull, indikator Pity, dan modal Detail Drop Rate dengan grup rarity *collapsible* dan pencarian kartu.
+  - `/inventory` — Toggle mode **Koleksiku** dan **Katalog (84)** (menampilkan kartu yang belum dimiliki), progres koleksi unik (`X / 84 Kartu Unik`), progres per seri, filter Rarity & Series, kontrol sortir (Rarity, Terbaru, Nama A–Z, Jumlah Terbanyak), serta modal preview 3D interaktif.
+  - `/history` — Halaman riwayat pull kronologis (zona waktu WIB, paginasi 20 entri/halaman, filter Rarity & Banner, statistik 4 kolom Total Pull / UR / SSR / SR, distribusi rarity, dan jumlah kartu unik yang pernah diperoleh).
   - `/login` — Autentikasi Better Auth (Google OAuth).
 
 ## Cara Menjalankan di Lokal

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, RotateCw, Share2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Check, Layers, RotateCw, Share2, X } from "lucide-react";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { isShareableRarity, shareRareCard } from "@/lib/share-card";
 import { HoloCard } from "./HoloCard";
@@ -32,8 +33,10 @@ function CardPreviewDialogBody({
 }) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    closeButtonRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -131,7 +134,16 @@ function CardPreviewDialogBody({
             </button>
           )}
 
+          <Link
+            href="/inventory"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-slate-900/90 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+          >
+            <Layers className="h-4 w-4 text-indigo-400" />
+            Lihat di Inventaris
+          </Link>
+
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="Tutup preview"

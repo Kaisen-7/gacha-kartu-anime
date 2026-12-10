@@ -37,6 +37,18 @@ body {
   }
 }
 
+@keyframes holo-gold-shift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 @keyframes holo-sheen-sweep {
   0% {
     transform: translateX(-120%) skewX(-18deg);
@@ -57,6 +69,11 @@ body {
 .holo-prismatic-border {
   background-size: 240% 240%;
   animation: holo-prismatic-shift 5.5s ease-in-out infinite;
+}
+
+.holo-gold-border {
+  background-size: 240% 240%;
+  animation: holo-gold-shift 5.5s ease-in-out infinite;
 }
 
 .holo-sheen-sweep {
@@ -80,6 +97,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .holo-prismatic-border,
+  .holo-gold-border,
   .holo-sheen-sweep {
     animation: none !important;
   }

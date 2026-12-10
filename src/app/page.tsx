@@ -32,11 +32,13 @@ async function HomeContent() {
     id: string;
     title: string;
     imageUrl: string;
+    rateUpNames: string[];
   }> = [];
+  let seriesNames: string[] = [];
   let totalCardsCount = 40;
 
   try {
-    const [banners, cardCount, user] = await Promise.all([
+    const [banners, cardCount, distinctSeries, user] = await Promise.all([
       prisma.banner.findMany({
         where: { isActive: true },
         orderBy: { startDate: "asc" },
@@ -44,9 +46,21 @@ async function HomeContent() {
           id: true,
           title: true,
           imageUrl: true,
+          cards: {
+            where: { isRateUp: true },
+            select: {
+              card: {
+                select: { name: true },
+              },
+            },
+          },
         },
       }),
       prisma.card.count(),
+      prisma.card.findMany({
+        select: { series: true },
+        distinct: ["series"],
+      }),
       userId
         ? prisma.user.findUnique({
             where: { id: userId },
@@ -65,7 +79,15 @@ async function HomeContent() {
         : Promise.resolve(null),
     ]);
 
-    activeBanners = banners;
+    activeBanners = banners.map((b) => ({
+      id: b.id,
+      title: b.title,
+      imageUrl: b.imageUrl,
+      rateUpNames: b.cards.map((bc) => bc.card.name),
+    }));
+    seriesNames = distinctSeries
+      .map((s) => s.series)
+      .sort((a, b) => a.localeCompare(b, "id-ID"));
     if (cardCount > 0) {
       totalCardsCount = cardCount;
     }
@@ -208,9 +230,21 @@ async function HomeContent() {
               </div>
               <div className="space-y-3 text-sm text-slate-300">
                 <p>
-                  Koleksi {totalCardsCount} karakter HD dari 8 seri anime
-                  populer (Frieren, Jujutsu Kaisen, Attack on Titan, Demon
-                  Slayer, One Piece, Solo Leveling, Chainsaw Man, Spy x Family).
+                  {seriesNames.length > 0 ? (
+                    <>
+                      Koleksi {totalCardsCount} karakter HD dari{" "}
+                      <strong className="text-white">
+                        {seriesNames.length} seri anime
+                      </strong>{" "}
+                      ({seriesNames.join(", ")}).
+                    </>
+                  ) : (
+                    <>
+                      Koleksi {totalCardsCount} karakter HD dari berbagai seri
+                      anime populer (Frieren: Beyond Journey&apos;s End dan
+                      lainnya).
+                    </>
+                  )}
                 </p>
                 <p className="text-xs text-sky-300">
                   Gratis {DAILY_PULL_LIMIT} Pull/hari · Reset 00:00 WIB
@@ -225,6 +259,70 @@ async function HomeContent() {
             </div>
           </div>
         </div>
+
+        {activeBanners.length > 0 && (
+          <section
+            aria-label="Banner Showcase"
+            className="relative mx-auto max-w-6xl px-4 pb-16"
+          >
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                  Banner Showcase
+                </p>
+                <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+                  {activeBanners.length} Banner Aktif Tersedia
+                </h2>
+              </div>
+              <Link
+                href="/gacha"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-300 hover:text-rose-200"
+              >
+                Buka Halaman Gacha <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {activeBanners.map((banner) => (
+                <div
+                  key={banner.id}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/80 shadow-lg transition hover:border-rose-400/40"
+                >
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-950">
+                    <Image
+                      src={banner.imageUrl}
+                      alt={banner.title}
+                      fill
+                      sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 220px"
+                      className="object-cover object-top"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/90 to-transparent" />
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
+                    <div>
+                      <h3 className="line-clamp-2 text-xs font-bold text-white sm:text-sm">
+                        {banner.title.split("—")[0]?.trim() ?? banner.title}
+                      </h3>
+                      <p className="mt-1 line-clamp-2 text-[11px] font-medium text-amber-300/90">
+                        Rate Up:{" "}
+                        {banner.rateUpNames.length > 0
+                          ? banner.rateUpNames.join(", ")
+                          : "Standard"}
+                      </p>
+                    </div>
+                    <Link
+                      href="/gacha"
+                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-bold text-rose-300 transition hover:text-white"
+                    >
+                      Summon di banner ini{" "}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </>
   );

@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import {
   InventoryGrid,
+  type CatalogCard,
   type InventoryItem,
 } from "@/components/gacha/InventoryGrid";
 
@@ -26,11 +27,13 @@ async function InventoryContent() {
   const userId = session.user.id;
   let userSummary: NavbarUserSummary | null = null;
   let items: InventoryItem[] = [];
+  let catalog: CatalogCard[] = [];
+  let ownedQuantities: Record<string, number> = {};
   let totalCatalogCards = 40;
   let dbOffline = false;
 
   try {
-    const [user, userCards, catalogCount] = await Promise.all([
+    const [user, userCards, allCards] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -50,11 +53,31 @@ async function InventoryContent() {
         include: { card: true },
         orderBy: { obtainedAt: "desc" },
       }),
-      prisma.card.count(),
+      prisma.card.findMany({
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          series: true,
+          rarity: true,
+          imageUrl: true,
+          description: true,
+          isLimited: true,
+        },
+      }),
     ]);
 
-    if (catalogCount > 0) {
-      totalCatalogCards = catalogCount;
+    if (allCards.length > 0) {
+      totalCatalogCards = allCards.length;
+      catalog = allCards.map((c) => ({
+        id: c.id,
+        name: c.name,
+        series: c.series,
+        rarity: c.rarity as RarityValue,
+        imageUrl: c.imageUrl,
+        description: c.description,
+        isLimited: c.isLimited,
+      }));
     }
 
     if (user) {
@@ -78,11 +101,16 @@ async function InventoryContent() {
       };
     }
 
+    ownedQuantities = Object.fromEntries(
+      userCards.map((uc) => [uc.cardId, uc.quantity])
+    );
+
     items = userCards
       .map((uc) => ({
         id: uc.id,
         cardId: uc.cardId,
         quantity: uc.quantity,
+        obtainedAt: uc.obtainedAt.toISOString(),
         name: uc.card.name,
         series: uc.card.series,
         rarity: uc.card.rarity as RarityValue,
@@ -118,6 +146,8 @@ async function InventoryContent() {
         ) : (
           <InventoryGrid
             items={items}
+            catalog={catalog}
+            ownedQuantities={ownedQuantities}
             totalCatalogCards={totalCatalogCards}
           />
         )}

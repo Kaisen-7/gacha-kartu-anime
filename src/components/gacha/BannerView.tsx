@@ -4,9 +4,11 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  ChevronDown,
   Flame,
   Info,
   Repeat2,
+  Search,
   ShieldCheck,
   Sparkles,
   Ticket,
@@ -29,6 +31,7 @@ import {
   STREAK_MAX_BONUS_PULLS,
   type RarityValue,
 } from "@/lib/gacha-rates";
+import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
 import { HoloCard } from "./HoloCard";
 import { SummonAnimation } from "./SummonAnimation";
 
@@ -108,6 +111,8 @@ export function BannerView({
     text: string;
   } | null>(null);
   const [showRatesModal, setShowRatesModal] = useState<boolean>(false);
+  const [cardSearch, setCardSearch] = useState<string>("");
+  const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
   const [summonResult, setSummonResult] = useState<{
     cards: PulledCardDTO[];
     conversionSummary: PullConversionSummary;
@@ -213,7 +218,7 @@ export function BannerView({
         <div
           role="tablist"
           aria-label="Pilih Banner Gacha"
-          className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-3"
+          className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5"
         >
           {banners.map((b) => {
             const isSelected = b.id === activeBanner.id;
@@ -236,12 +241,12 @@ export function BannerView({
                     : "border-white/10 bg-slate-900/70 text-slate-300 hover:bg-slate-800/80"
                 }`}
               >
-                <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg border border-white/15">
+                <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/15">
                   <Image
                     src={b.imageUrl}
                     alt={b.title}
                     fill
-                    sizes="36px"
+                    sizes="40px"
                     className="object-cover"
                   />
                 </div>
@@ -361,7 +366,7 @@ export function BannerView({
 
       {/* Main Banner Showcase */}
       <div className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.35fr_1fr] lg:p-8">
-        <div className="flex flex-col justify-between gap-6">
+        <div className="flex min-w-0 flex-col justify-between gap-6">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
               <Sparkles className="h-3.5 w-3.5" />
@@ -381,38 +386,83 @@ export function BannerView({
             </p>
           </div>
 
-          <div className="relative flex flex-col items-start gap-4 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60 p-4 sm:flex-row sm:items-center">
-            <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15">
-              <Image
-                src={activeBanner.imageUrl}
-                alt={activeBanner.title}
-                fill
-                sizes="96px"
-                className="object-cover"
-              />
+          <div className="relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+              <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15">
+                <Image
+                  src={activeBanner.imageUrl}
+                  alt={activeBanner.title}
+                  fill
+                  sizes="96px"
+                  className="object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                  Kartu Rate Up Banner (50/50)
+                </p>
+                <p className="mt-1 text-base font-bold text-white sm:text-lg">
+                  {rateUpCards.length > 0
+                    ? rateUpCards.map((c) => c.name).join(" · ")
+                    : featuredCard?.name}{" "}
+                  (UR)
+                </p>
+                <p className="text-xs text-slate-400">
+                  {rateUpCards.length > 0
+                    ? Array.from(new Set(rateUpCards.map((c) => c.series))).join(
+                        " · "
+                      )
+                    : featuredCard?.series}
+                </p>
+                <p className="mt-2 text-xs text-slate-300">
+                  Total pool banner: {activeBanner.cards.length} karakter (R,
+                  SR, SSR, UR).
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                Kartu Rate Up Banner (50/50)
-              </p>
-              <p className="mt-1 text-base font-bold text-white sm:text-lg">
-                {rateUpCards.length > 0
-                  ? rateUpCards.map((c) => c.name).join(" · ")
-                  : featuredCard?.name}{" "}
-                (UR)
-              </p>
-              <p className="text-xs text-slate-400">
-                {rateUpCards.length > 0
-                  ? Array.from(new Set(rateUpCards.map((c) => c.series))).join(
-                      " · "
-                    )
-                  : featuredCard?.series}
-              </p>
-              <p className="mt-2 text-xs text-slate-300">
-                Total pool banner: {activeBanner.cards.length} karakter (R, SR,
-                SSR, UR).
-              </p>
-            </div>
+
+            {rateUpCards.length > 0 && (
+              <div className="border-t border-white/10 pt-3">
+                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Kartu Rate Up Banner ({rateUpCards.length})
+                </p>
+                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                  {rateUpCards.map((card) => (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() =>
+                        setPreviewCard({
+                          name: card.name,
+                          series: card.series,
+                          rarity: card.rarity,
+                          imageUrl: card.imageUrl,
+                          description: card.description,
+                          isRateUp: card.isRateUp,
+                        })
+                      }
+                      className="group flex w-20 shrink-0 flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/80 p-1.5 text-center transition hover:border-rose-400/60 hover:bg-slate-900"
+                    >
+                      <div className="relative h-24 w-16 overflow-hidden rounded-lg border border-white/15 bg-slate-950">
+                        <Image
+                          src={card.imageUrl}
+                          alt={card.name}
+                          fill
+                          sizes="64px"
+                          className="object-cover object-top transition group-hover:scale-105"
+                        />
+                        <span className="absolute left-1 top-1 rounded bg-gradient-to-r from-rose-500 via-amber-300 to-cyan-400 px-1 py-0.5 text-[9px] font-extrabold leading-none text-slate-950">
+                          {card.rarity}
+                        </span>
+                      </div>
+                      <span className="w-full truncate text-[11px] font-semibold text-white">
+                        {card.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Pull Actions */}
@@ -423,7 +473,7 @@ export function BannerView({
               disabled={
                 isPulling || dbOffline || (isLoggedIn && totalAvailable < 1)
               }
-              className="flex min-h-[56px] flex-1 min-w-[155px] flex-col items-center justify-center rounded-2xl border border-white/15 bg-slate-800/90 px-5 py-3 text-white shadow-lg transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-[56px] min-w-[140px] flex-1 flex-col items-center justify-center rounded-2xl border border-white/15 bg-slate-800/90 px-5 py-3 text-white shadow-lg transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[155px]"
             >
               <span className="text-base font-extrabold">
                 {isLoggedIn ? "1x Pull" : "Masuk untuk 1x Pull"}
@@ -439,7 +489,7 @@ export function BannerView({
               disabled={
                 isPulling || dbOffline || (isLoggedIn && totalAvailable < 10)
               }
-              className="flex min-h-[56px] flex-1 min-w-[185px] flex-col items-center justify-center rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-5 py-3 text-white shadow-xl shadow-rose-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-[56px] min-w-[160px] flex-1 flex-col items-center justify-center rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-5 py-3 text-white shadow-xl shadow-rose-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[185px]"
             >
               <span className="text-base font-extrabold">
                 {isPulling
@@ -577,24 +627,63 @@ export function BannerView({
               </div>
 
               <div className="space-y-3 pt-1">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Daftar Kartu Banner ({activeBanner.cards.length})
-                </h3>
-                {RARITY_GROUPS.map((groupRarity) => {
-                  const groupCards = activeBanner.cards.filter(
-                    (c) => c.rarity === groupRarity
-                  );
-                  if (groupCards.length === 0) return null;
-                  return (
-                    <div key={groupRarity} className="space-y-1.5">
-                      <p className="text-[11px] font-bold text-slate-300">
-                        {groupRarity} ({groupCards.length})
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Daftar Kartu Banner ({activeBanner.cards.length})
+                  </h3>
+                  <label className="relative block w-full sm:w-64">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      value={cardSearch}
+                      onChange={(e) => setCardSearch(e.target.value)}
+                      placeholder="Cari nama atau seri..."
+                      aria-label="Cari kartu di banner"
+                      className="min-h-[38px] w-full rounded-xl border border-white/15 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                {(() => {
+                  const query = cardSearch.trim().toLowerCase();
+                  const isSearching = query.length > 0;
+                  const filteredGroups = RARITY_GROUPS.map((groupRarity) => {
+                    const groupCards = activeBanner.cards.filter((c) => {
+                      if (c.rarity !== groupRarity) return false;
+                      if (!isSearching) return true;
+                      return (
+                        c.name.toLowerCase().includes(query) ||
+                        c.series.toLowerCase().includes(query)
+                      );
+                    });
+                    return { groupRarity, groupCards };
+                  }).filter((g) => g.groupCards.length > 0);
+
+                  if (filteredGroups.length === 0) {
+                    return (
+                      <p className="rounded-xl border border-white/10 bg-slate-950/60 p-4 text-center text-xs text-slate-400">
+                        Tidak ada kartu yang cocok dengan pencarian.
                       </p>
-                      <div className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+                    );
+                  }
+
+                  return filteredGroups.map(({ groupRarity, groupCards }) => (
+                    <details
+                      key={`${groupRarity}-${isSearching ? "search" : "browse"}`}
+                      open={isSearching || groupRarity === "UR"}
+                      className="group rounded-xl border border-white/10 bg-slate-950/45"
+                    >
+                      <summary className="flex min-h-[42px] cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5">
+                        <span>
+                          {groupRarity} ({groupCards.length})
+                        </span>
+                        <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
+                      </summary>
+                      <div className="grid grid-cols-1 gap-1.5 border-t border-white/10 p-2.5 text-xs sm:grid-cols-2">
                         {groupCards.map((c) => (
                           <div
                             key={c.id}
-                            className="flex items-center justify-between rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5"
+                            className="flex min-w-0 items-center justify-between rounded-lg border border-white/10 bg-slate-950/70 px-2.5 py-1.5"
                           >
                             <span className="truncate font-medium text-white">
                               {c.name}
@@ -606,9 +695,9 @@ export function BannerView({
                           </div>
                         ))}
                       </div>
-                    </div>
-                  );
-                })}
+                    </details>
+                  ));
+                })()}
               </div>
             </div>
           </div>
@@ -623,6 +712,11 @@ export function BannerView({
           onClose={() => setSummonResult(null)}
         />
       )}
+
+      <CardPreviewModal
+        card={previewCard}
+        onClose={() => setPreviewCard(null)}
+      />
     </div>
   );
 }
