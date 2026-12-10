@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Layers, RotateCw, Share2, X } from "lucide-react";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { isShareableRarity, shareRareCard } from "@/lib/share-card";
+import { soundManager } from "@/lib/sound";
 import { HoloCard } from "./HoloCard";
 
 export interface CardPreviewData {
@@ -112,7 +113,10 @@ function CardPreviewDialogBody({
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => setIsFlipped((prev) => !prev)}
+            onClick={() => {
+              soundManager.playFlip();
+              setIsFlipped((prev) => !prev);
+            }}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-slate-900/90 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
           >
             <RotateCw className="h-4 w-4 text-sky-400" />
@@ -136,6 +140,7 @@ function CardPreviewDialogBody({
 
           <Link
             href="/inventory"
+            onClick={() => soundManager.playClick()}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-slate-900/90 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
           >
             <Layers className="h-4 w-4 text-indigo-400" />
@@ -145,7 +150,10 @@ function CardPreviewDialogBody({
           <button
             ref={closeButtonRef}
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              soundManager.playClick();
+              onClose();
+            }}
             aria-label="Tutup preview"
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/20"
           >

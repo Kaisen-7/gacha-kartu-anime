@@ -6,6 +6,7 @@ import { Check, FastForward, Share2, Sparkles, X } from "lucide-react";
 import type { PullConversionSummary, PulledCardDTO } from "@/actions/gacha";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { isShareableRarity, shareRareCard } from "@/lib/share-card";
+import { soundManager } from "@/lib/sound";
 import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
 import { HoloCard } from "./HoloCard";
 
@@ -113,6 +114,14 @@ export function SummonAnimation({
     }, 1350);
     return () => clearTimeout(timer);
   }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "reveal" || !flippedIn) return;
+    const card = revealOrder[revealIndex];
+    if (card) {
+      soundManager.playReveal(card.rarity);
+    }
+  }, [phase, flippedIn, revealIndex, revealOrder]);
 
   function handleSkip() {
     setPhase("summary");

@@ -11,6 +11,7 @@ import {
 } from "motion/react";
 import { RotateCw, Sparkles, Star } from "lucide-react";
 import type { RarityValue } from "@/lib/gacha-rates";
+import { soundManager } from "@/lib/sound";
 
 export type HoloCardVariant = "grid" | "reveal" | "preview";
 
@@ -147,6 +148,7 @@ export function HoloCard({
   const glareBackground = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.44) 0%, rgba(255,215,128,0.2) 28%, rgba(168,85,247,0.15) 52%, transparent 74%)`;
 
   function toggleFlip() {
+    soundManager.playFlip();
     const next = !isFlipped;
     if (controlledFlipped === undefined) {
       setInternalFlipped(next);

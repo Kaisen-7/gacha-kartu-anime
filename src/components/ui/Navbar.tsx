@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -11,8 +12,11 @@ import {
   LogOut,
   Sparkles,
   Ticket,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { soundManager } from "@/lib/sound";
 
 export interface NavbarUserSummary {
   name?: string | null;
@@ -30,6 +34,16 @@ interface NavbarProps {
 export function Navbar({ user }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const isMuted = useSyncExternalStore(
+    soundManager.subscribe,
+    () => soundManager.isMuted(),
+    () => false
+  );
+
+  function handleToggleMute() {
+    soundManager.toggleMuted();
+    soundManager.playClick();
+  }
 
   async function handleSignOut() {
     await signOut();
@@ -82,6 +96,26 @@ export function Navbar({ user }: NavbarProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={handleToggleMute}
+            aria-label={isMuted ? "Aktifkan suara" : "Matikan suara"}
+            aria-pressed={isMuted}
+            title={
+              isMuted
+                ? "Suara nonaktif (klik untuk aktifkan)"
+                : "Suara aktif (klik untuk bisukan)"
+            }
+            data-testid="sound-mute-toggle"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+          >
+            {isMuted ? (
+              <VolumeX className="h-4 w-4 text-rose-400" />
+            ) : (
+              <Volume2 className="h-4 w-4 text-sky-300" />
+            )}
+          </button>
+
           {user ? (
             <>
               <div
