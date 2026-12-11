@@ -207,7 +207,7 @@ export function MissionsView({
           </p>
           <Link
             href="/gacha"
-            className="mt-0.5 inline-block text-[11px] font-semibold text-orange-200 underline decoration-orange-400/60 underline-offset-2 hover:text-white"
+            className="mt-0.5 inline-flex min-h-[44px] items-center text-[11px] font-semibold text-orange-200 underline decoration-orange-400/60 underline-offset-2 hover:text-white sm:min-h-[28px]"
           >
             Lanjut summon di Gacha →
           </Link>
@@ -334,7 +334,7 @@ export function MissionsView({
 
               <div className="shrink-0">
                 {item.status === "claimed" ? (
-                  <span className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300">
+                  <span className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-300 sm:w-auto">
                     <CheckCircle2 className="h-4 w-4" />
                     Diklaim
                   </span>
@@ -348,7 +348,7 @@ export function MissionsView({
                         item
                       )
                     }
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-rose-500/20 transition hover:brightness-110 disabled:opacity-60 sm:w-auto"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-rose-500/20 transition hover:brightness-110 disabled:opacity-60 sm:w-auto"
                   >
                     <Gift className="h-4 w-4" />
                     {isClaiming
@@ -356,7 +356,7 @@ export function MissionsView({
                       : `Klaim +${item.rewardPulls} Bonus Pull`}
                   </button>
                 ) : (
-                  <span className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-400">
+                  <span className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-400 sm:w-auto">
                     <Lock className="h-3.5 w-3.5" />
                     Belum Selesai
                   </span>

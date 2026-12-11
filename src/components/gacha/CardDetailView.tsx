@@ -75,7 +75,7 @@ export function CardDetailView({ card }: CardDetailViewProps) {
   return (
     <div className="space-y-8">
       {/* Main Hero: Interactive Card + Character Wiki Panel */}
-      <section className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/75 p-5 shadow-2xl sm:p-8 lg:grid-cols-[340px_1fr] lg:items-start">
+      <section className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/75 p-4 shadow-2xl sm:p-8 lg:grid-cols-[340px_1fr] lg:items-start">
         <div className="flex flex-col items-center gap-3">
           <div className="w-[min(82vw,310px)]">
             <HoloCard
@@ -106,7 +106,7 @@ export function CardDetailView({ card }: CardDetailViewProps) {
               soundManager.playFlip();
               setIsFlipped((prev) => !prev);
             }}
-            className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
           >
             <RotateCw className="h-3.5 w-3.5 text-sky-400" />
             Balik Kartu
@@ -177,7 +177,7 @@ export function CardDetailView({ card }: CardDetailViewProps) {
                   </p>
                   <Link
                     href="/login"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/20 px-3.5 py-1.5 text-xs font-bold text-indigo-100 transition hover:bg-indigo-500/30"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/20 px-3.5 py-1.5 text-xs font-bold text-indigo-100 transition hover:bg-indigo-500/30"
                   >
                     <Lock className="h-3.5 w-3.5" />
                     Masuk ke Akun
@@ -233,13 +233,13 @@ export function CardDetailView({ card }: CardDetailViewProps) {
 
           {/* Active Banners Where This Card Appears */}
           <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                 Banner Aktif ({card.activeBanners.length})
               </h2>
               <Link
                 href="/gacha"
-                className="inline-flex items-center gap-1 text-xs font-bold text-rose-300 transition hover:text-rose-200"
+                className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-rose-300 transition hover:text-rose-200 sm:min-h-[36px]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Buka Halaman Gacha
@@ -255,20 +255,20 @@ export function CardDetailView({ card }: CardDetailViewProps) {
                   <Link
                     key={banner.id}
                     href="/gacha"
-                    className={`inline-flex min-h-[38px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:min-h-[38px] ${
                       banner.isRateUp
                         ? "border-amber-400/50 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25"
                         : "border-white/15 bg-white/5 text-slate-200 hover:bg-white/10"
                     }`}
                   >
-                    <span>{banner.title}</span>
+                    <span className="min-w-0 break-words">{banner.title}</span>
                     {banner.isRateUp && (
-                      <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
+                      <span className="shrink-0 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
                         RATE UP
                       </span>
                     )}
                     {banner.isEvent && (
-                      <span className="rounded bg-rose-500/30 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">
+                      <span className="shrink-0 rounded bg-rose-500/30 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">
                         EVENT
                       </span>
                     )}
@@ -283,13 +283,13 @@ export function CardDetailView({ card }: CardDetailViewProps) {
       {/* Related Cards from the Same Series */}
       {card.relatedCards.length > 0 && (
         <section className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold tracking-tight text-white sm:text-xl">
               Kartu Lain dari {card.series}
             </h2>
             <Link
               href="/inventory"
-              className="text-xs font-semibold text-indigo-300 transition hover:text-indigo-200"
+              className="inline-flex min-h-[44px] items-center text-xs font-semibold text-indigo-300 transition hover:text-indigo-200 sm:min-h-[36px]"
             >
               Lihat Semua di Katalog →
             </Link>

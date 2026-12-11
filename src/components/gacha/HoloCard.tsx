@@ -399,7 +399,7 @@ export function HoloCard({
           )}
 
           {/* Top Slot: Non-overlapping Badges */}
-          <div className="absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-1.5">
+          <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1.5 sm:inset-x-2.5 sm:top-2.5">
             <div className="flex flex-col items-start gap-1">
               <span
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wider shadow ${style.badge}`}
@@ -516,7 +516,7 @@ export function HoloCard({
             </div>
           </div>
 
-          <div className="relative z-10 my-auto space-y-3 py-2">
+          <div className="relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto py-2">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 Detail Karakter

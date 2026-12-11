@@ -372,7 +372,7 @@ export function SummonAnimation({
       : aura.backdropGlow;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-x-hidden overflow-y-auto bg-slate-950/95 p-4 backdrop-blur-xl">
+    <div className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-x-hidden overflow-y-auto bg-slate-950/95 p-4 backdrop-blur-xl">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div
           className={`absolute inset-0 transition-opacity duration-700 ${activeBackdropGlow}`}
@@ -413,7 +413,7 @@ export function SummonAnimation({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.3 }}
             transition={{ duration: prefersReducedMotion ? 0.2 : 0.45 }}
-            className="relative z-10 flex w-full max-w-md flex-col items-center overflow-hidden py-10 text-center"
+            className="relative z-10 my-auto flex w-full max-w-md flex-col items-center overflow-x-clip pb-8 pt-16 text-center"
           >
             <div className="relative flex h-56 w-56 items-center justify-center">
               {/* SR: 1 pulse ring */}
@@ -548,7 +548,7 @@ export function SummonAnimation({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: prefersReducedMotion ? 0.15 : 0.25 }}
-            className="relative z-10 flex w-full max-w-md flex-col items-center"
+            className="relative z-10 my-auto flex w-full max-w-md flex-col items-center overflow-x-clip pb-8 pt-16"
           >
             {currentCard.rarity === "UR" && (
               <div className="mb-2 rounded-full border border-rose-300/60 bg-gradient-to-r from-rose-500/30 via-amber-400/30 to-cyan-400/30 px-4 py-1 text-[11px] font-black uppercase tracking-widest text-amber-100 shadow-lg">
@@ -634,8 +634,8 @@ export function SummonAnimation({
                       key={`rev-ur-p-${idx}`}
                       initial={{ x: 0, y: 0, opacity: 0, scale: 0.2 }}
                       animate={{
-                        x: p.x,
-                        y: p.y,
+                        x: p.x * 0.78,
+                        y: p.y * 0.78,
                         opacity: [0, 1, 0],
                         scale: [0.3, 1.35, 0.2],
                       }}
@@ -759,7 +759,7 @@ export function SummonAnimation({
             key="summary-stage"
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative z-10 flex w-full max-w-5xl flex-col items-center py-8"
+            className="relative z-10 my-auto flex w-full max-w-5xl flex-col items-center pb-8 pt-16"
           >
             <h2 className="mb-1.5 text-center text-2xl font-extrabold tracking-tight text-white">
               Hasil Summon ({cards.length} Kartu)
@@ -782,7 +782,7 @@ export function SummonAnimation({
               className={`grid w-full gap-3 sm:gap-4 ${
                 cards.length === 1
                   ? "max-w-[240px] grid-cols-1"
-                  : "grid-cols-2 sm:grid-cols-3 md:grid-cols-5"
+                  : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
               }`}
             >
               {cards.map((card, idx) => (
@@ -822,13 +822,13 @@ export function SummonAnimation({
               ))}
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-7 flex w-full flex-col items-stretch justify-center gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
               <button
                 type="button"
                 data-testid="download-pull-image-btn"
                 disabled={isDownloadingImage}
                 onClick={handleDownloadImage}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/20 bg-slate-900/90 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-white/15 disabled:opacity-60"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-slate-900/90 px-5 py-2.5 text-sm font-bold text-white shadow-lg transition hover:bg-white/15 disabled:opacity-60 sm:w-auto"
               >
                 <Download className="h-4 w-4 text-sky-300" />
                 {isDownloadingImage ? "Menyiapkan..." : "Unduh Gambar"}
@@ -840,7 +840,7 @@ export function SummonAnimation({
                   data-testid="share-pull-link-btn"
                   disabled={isCreatingShareLink}
                   onClick={handleSharePullLink}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/20 px-5 py-2.5 text-sm font-bold text-indigo-100 shadow-lg transition hover:bg-indigo-500/30 disabled:opacity-60"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/20 px-5 py-2.5 text-sm font-bold text-indigo-100 shadow-lg transition hover:bg-indigo-500/30 disabled:opacity-60 sm:w-auto"
                 >
                   <Link2 className="h-4 w-4 text-indigo-300" />
                   {isCreatingShareLink ? "Membuat Tautan..." : "Bagikan Tautan"}
@@ -850,7 +850,7 @@ export function SummonAnimation({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-8 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110"
+                className="min-h-[44px] w-full rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-8 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110 sm:w-auto"
               >
                 Kembali ke Banner
               </button>
@@ -878,7 +878,7 @@ export function SummonAnimation({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="open-share-link-btn"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 font-bold text-white transition hover:bg-white/20"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 font-bold text-white transition hover:bg-white/20 sm:min-h-[38px] sm:flex-initial"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     Buka
@@ -888,7 +888,7 @@ export function SummonAnimation({
                     data-testid="revoke-share-link-btn"
                     disabled={isRevokingShareLink}
                     onClick={handleRevokeShareLink}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-60"
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 font-bold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-60 sm:min-h-[38px] sm:flex-initial"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     {isRevokingShareLink ? "Mencabut..." : "Cabut"}

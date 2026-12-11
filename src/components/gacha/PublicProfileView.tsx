@@ -60,9 +60,9 @@ export function PublicProfileView({
   return (
     <div className="space-y-6">
       {/* Collector Identity Header */}
-      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/70 p-6 shadow-2xl sm:p-8">
+      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/70 p-4 shadow-2xl sm:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-4">
             <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-500 text-2xl font-extrabold text-white shadow-lg">
               <span>{initial}</span>
               {profile.image && (
@@ -88,7 +88,7 @@ export function PublicProfileView({
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-sm text-slate-300">
+              <p className="mt-1 break-words text-sm text-slate-300">
                 {profile.profileBio ||
                   "Kolektor kartu anime di AnimeCard Gacha."}
               </p>
@@ -98,7 +98,7 @@ export function PublicProfileView({
           {isOwner && (
             <Link
               href="/inventory"
-              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/10"
+              className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/10 sm:w-auto"
             >
               Atur Showcase di Inventaris
             </Link>
@@ -169,7 +169,7 @@ export function PublicProfileView({
               : "Kolektor ini belum memasang kartu di showcase."}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-6">
             {profile.showcaseCards.map((card) => (
               <HoloCard
                 key={card.id}

@@ -122,14 +122,14 @@ export function SharedPullView({ sharedPull, isOwner }: SharedPullViewProps) {
   return (
     <div className="space-y-6">
       {/* Header Card */}
-      <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/75 p-5 shadow-2xl sm:p-7">
+      <section className="rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/75 p-4 shadow-2xl sm:p-7">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0 space-y-2">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-rose-200">
               <Sparkles className="h-3.5 w-3.5" />
               Hasil Summon Publik ({sharedPull.cards.length} Kartu)
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            <h1 className="break-words text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               {sharedPull.bannerTitle}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300 sm:text-sm">
@@ -144,12 +144,12 @@ export function SharedPullView({ sharedPull, isOwner }: SharedPullViewProps) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <button
               type="button"
               data-testid="shared-pull-copy-btn"
               onClick={handleCopyLink}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/15 sm:text-sm"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/15 sm:w-auto sm:text-sm"
             >
               {copied ? (
                 <>
@@ -166,7 +166,7 @@ export function SharedPullView({ sharedPull, isOwner }: SharedPullViewProps) {
 
             <Link
               href="/gacha"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110 sm:text-sm"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110 sm:w-auto sm:text-sm"
             >
               <Sparkles className="h-4 w-4" />
               Coba Summon di AnimeCard Gacha
@@ -189,7 +189,7 @@ export function SharedPullView({ sharedPull, isOwner }: SharedPullViewProps) {
                   soundManager.playClick();
                   setConfirmRevoke(true);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2 font-bold text-rose-200 transition hover:bg-rose-500/25"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2 font-bold text-rose-200 transition hover:bg-rose-500/25 sm:min-h-[38px]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Cabut Tautan
@@ -204,7 +204,7 @@ export function SharedPullView({ sharedPull, isOwner }: SharedPullViewProps) {
                   data-testid="shared-pull-confirm-revoke-btn"
                   disabled={isRevoking}
                   onClick={handleRevoke}
-                  className="inline-flex min-h-[38px] items-center rounded-lg bg-rose-600 px-3.5 py-1.5 font-bold text-white transition hover:bg-rose-500 disabled:opacity-60"
+                  className="inline-flex min-h-[44px] items-center rounded-lg bg-rose-600 px-3.5 py-1.5 font-bold text-white transition hover:bg-rose-500 disabled:opacity-60 sm:min-h-[38px]"
                 >
                   {isRevoking ? "Mencabut..." : "Ya, Cabut"}
                 </button>
@@ -212,7 +212,7 @@ export function SharedPullView({ sharedPull, isOwner }: SharedPullViewProps) {
                   type="button"
                   disabled={isRevoking}
                   onClick={() => setConfirmRevoke(false)}
-                  className="inline-flex min-h-[38px] items-center rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-semibold text-slate-200 transition hover:bg-white/10"
+                  className="inline-flex min-h-[44px] items-center rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-semibold text-slate-200 transition hover:bg-white/10 sm:min-h-[38px]"
                 >
                   Batal
                 </button>

@@ -40,47 +40,47 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
             <nav
               aria-label="Navigasi footer"
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium md:justify-end"
+              className="flex flex-wrap items-center gap-x-4 gap-y-0.5 font-medium md:justify-end"
             >
               <Link
                 href="/"
-                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-1 transition hover:text-white md:min-h-[36px]"
               >
                 Beranda
               </Link>
               <Link
                 href="/gacha"
-                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-1 transition hover:text-white md:min-h-[36px]"
               >
                 Gacha
               </Link>
               <Link
                 href="/inventory"
-                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-1 transition hover:text-white md:min-h-[36px]"
               >
                 Inventaris
               </Link>
               <Link
                 href="/missions"
-                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-1 transition hover:text-white md:min-h-[36px]"
               >
                 Misi
               </Link>
               <Link
                 href="/leaderboard"
-                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-1 transition hover:text-white md:min-h-[36px]"
               >
                 Peringkat
               </Link>
               <Link
                 href="/history"
-                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-1 transition hover:text-white md:min-h-[36px]"
               >
                 Riwayat
               </Link>
               <Link
                 href="/privacy"
-                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+                className="inline-flex min-h-[44px] items-center px-1 transition hover:text-white md:min-h-[36px]"
               >
                 Kebijakan Privasi
               </Link>

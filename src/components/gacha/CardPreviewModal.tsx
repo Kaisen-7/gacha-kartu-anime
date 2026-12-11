@@ -82,13 +82,13 @@ function CardPreviewDialogBody({
       aria-modal="true"
       aria-label={`Preview kartu ${card.name}`}
       onClick={onClose}
-      className="fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-y-auto bg-slate-950/88 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[60] flex flex-col items-center justify-start overflow-y-auto bg-slate-950/88 p-4 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-md flex-col items-center gap-4 py-4"
+        className="my-auto flex w-full max-w-md flex-col items-center gap-4 py-4"
       >
-        <div className="w-[min(82vw,340px)]">
+        <div className="w-[min(78vw,320px)]">
           <HoloCard
             name={card.name}
             series={card.series}

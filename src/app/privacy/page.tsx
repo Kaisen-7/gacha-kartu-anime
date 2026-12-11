@@ -10,21 +10,21 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="relative flex min-h-screen flex-col items-center bg-slate-950 px-4 py-12 text-slate-100">
+    <main className="relative flex min-h-screen flex-col items-center overflow-x-clip bg-slate-950 px-4 py-6 text-slate-100 sm:py-12">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(244,63,94,0.12),_transparent_50%),radial-gradient(circle_at_bottom_right,_rgba(99,102,241,0.12),_transparent_45%)]" />
 
       <div className="relative z-10 w-full max-w-3xl">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-white"
+          className="inline-flex min-h-[44px] items-center gap-2 text-sm text-slate-400 transition hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
           Kembali ke Beranda
         </Link>
 
-        <div className="mt-8 rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl backdrop-blur sm:p-10">
+        <div className="mt-6 rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl backdrop-blur sm:mt-8 sm:p-10">
           <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-500 shadow-lg shadow-rose-500/25">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-500 shadow-lg shadow-rose-500/25">
               <ShieldCheck className="h-6 w-6 text-white" />
             </div>
             <div>

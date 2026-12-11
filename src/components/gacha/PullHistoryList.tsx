@@ -196,7 +196,7 @@ export function PullHistoryList({
             </span>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {distribution.map((d) => (
               <div key={d.rarity} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
@@ -229,7 +229,7 @@ export function PullHistoryList({
               key={rarity}
               type="button"
               onClick={() => applyFilters(rarity, activeFilters.bannerId, 1)}
-              className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-bold transition sm:min-h-[36px] ${
                 activeFilters.rarity === rarity
                   ? "bg-white text-slate-950 shadow"
                   : "border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10"
@@ -240,14 +240,14 @@ export function PullHistoryList({
           ))}
         </div>
 
-        <label className="flex w-full items-center gap-2 text-xs text-slate-300 sm:w-auto">
+        <label className="flex w-full min-w-0 items-center gap-2 text-xs text-slate-300 sm:w-auto">
           <span className="shrink-0 font-semibold text-slate-400">Banner:</span>
           <select
             value={activeFilters.bannerId}
             onChange={(e) =>
               applyFilters(activeFilters.rarity, e.target.value, 1)
             }
-            className="min-h-[36px] w-full max-w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-400 focus:outline-none sm:w-auto"
+            className="min-h-[44px] w-full min-w-0 max-w-full flex-1 rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-400 focus:outline-none sm:min-h-[36px] sm:w-auto"
           >
             <option value="ALL">Semua Banner</option>
             {banners.map((b) => (
@@ -341,7 +341,7 @@ export function PullHistoryList({
 
       {/* Pagination */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/75 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/10 bg-slate-900/75 p-3">
           <button
             type="button"
             disabled={pagination.page <= 1}
@@ -352,13 +352,13 @@ export function PullHistoryList({
                 pagination.page - 1
               )
             }
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-initial"
           >
             <ChevronLeft className="h-4 w-4" />
             Sebelumnya
           </button>
 
-          <span className="text-xs font-semibold text-slate-300">
+          <span className="order-first w-full text-center text-xs font-semibold text-slate-300 sm:order-none sm:w-auto">
             Halaman {pagination.page} / {pagination.totalPages} (
             {pagination.totalItems.toLocaleString("id-ID")} entri)
           </span>
@@ -373,7 +373,7 @@ export function PullHistoryList({
                 pagination.page + 1
               )
             }
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-initial"
           >
             Berikutnya
             <ChevronRight className="h-4 w-4" />

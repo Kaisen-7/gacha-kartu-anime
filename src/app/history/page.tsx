@@ -170,7 +170,7 @@ async function HistoryContent({
       <Navbar user={userSummary} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <div className="mb-6">
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
             Riwayat Pull
           </h1>
           <p className="mt-1 text-sm text-slate-400">
@@ -187,7 +187,7 @@ async function HistoryContent({
             </p>
             <a
               href="/history"
-              className="inline-flex min-h-[38px] items-center rounded-lg border border-amber-300/40 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/30"
+              className="inline-flex min-h-[44px] items-center rounded-lg border border-amber-300/40 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/30 sm:min-h-[38px]"
             >
               Muat Ulang
             </a>

@@ -148,7 +148,7 @@ async function HomeContent() {
               {totalCardsCount} Karakter HD · {bannerCount} Banner Aktif
             </span>
 
-            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
               Gacha Kartu Anime & Koleksi Karakter Favoritmu
             </h1>
 
@@ -222,7 +222,7 @@ async function HomeContent() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl backdrop-blur">
+          <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-4 shadow-2xl backdrop-blur sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wider text-rose-300">
                 {activeBanners.length > 0
@@ -230,7 +230,7 @@ async function HomeContent() {
                   : "Pratinjau Banner"}
               </p>
               {featuredBanner?.endDateIso && (
-                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                <span className="max-w-full truncate rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
                   EVENT TERBATAS
                   {featuredBanner.remainingLabel
                     ? ` · ${featuredBanner.remainingLabel}`
@@ -242,7 +242,7 @@ async function HomeContent() {
               {featuredBanner?.title ?? "Beyond Journey's End — Frieren Rate Up"}
             </h2>
 
-            <div className="mt-4 flex items-center gap-5">
+            <div className="mt-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
               <div className="relative h-48 w-32 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-slate-950 shadow-lg">
                 <Image
                   src={featuredBanner?.imageUrl ?? "/cards/banner-frieren.jpg"}
@@ -257,7 +257,7 @@ async function HomeContent() {
                   className="object-cover object-top"
                 />
               </div>
-              <div className="space-y-3 text-sm text-slate-300">
+              <div className="min-w-0 flex-1 space-y-3 text-sm text-slate-300">
                 <p>
                   {seriesNames.length > 0 ? (
                     <>
@@ -280,7 +280,7 @@ async function HomeContent() {
                 </p>
                 <Link
                   href="/gacha"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white underline decoration-rose-400 underline-offset-4 hover:text-rose-300"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-white underline decoration-rose-400 underline-offset-4 hover:text-rose-300 sm:min-h-[36px]"
                 >
                   Pilih banner & summon <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -305,7 +305,7 @@ async function HomeContent() {
               </div>
               <Link
                 href="/gacha"
-                className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-rose-300 hover:text-rose-200"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-rose-300 hover:text-rose-200 sm:min-h-[36px]"
               >
                 Buka Halaman Gacha <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -333,20 +333,20 @@ async function HomeContent() {
                     >
                       <div
                         data-testid="home-banner-image-wrap"
-                        className="relative aspect-[3/4] w-28 shrink-0 overflow-hidden bg-slate-950 sm:w-36 md:w-40"
+                        className="relative aspect-[3/4] w-24 shrink-0 overflow-hidden bg-slate-950 sm:w-36 md:w-40"
                       >
                         <Image
                           src={banner.imageUrl}
                           alt={banner.title}
                           fill
-                          sizes="(max-width: 640px) 112px, 160px"
+                          sizes="(max-width: 640px) 96px, 160px"
                           className="object-cover object-top"
                         />
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/85 to-transparent" />
                       </div>
-                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-3 sm:p-4">
                         <div className="space-y-2">
-                          <span className="inline-flex rounded-full border border-amber-300/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                          <span className="inline-flex max-w-full truncate rounded-full border border-amber-300/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
                             EVENT TERBATAS
                             {banner.remainingLabel
                               ? ` · ${banner.remainingLabel}`
@@ -364,7 +364,7 @@ async function HomeContent() {
                         </div>
                         <Link
                           href="/gacha"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-rose-300 transition hover:text-white"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-rose-300 transition hover:text-white sm:min-h-[36px]"
                         >
                           Summon di banner ini{" "}
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -386,7 +386,7 @@ async function HomeContent() {
                     </h3>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
                   {permanentBanners.map((banner) => (
                     <div
                       key={banner.id}
@@ -407,7 +407,7 @@ async function HomeContent() {
                         />
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/90 to-transparent" />
                       </div>
-                      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5">
+                      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3 sm:p-3.5">
                         <div>
                           <h4 className="line-clamp-2 text-xs font-bold text-white sm:text-sm">
                             {banner.title.split("—")[0]?.trim() ?? banner.title}
@@ -421,7 +421,7 @@ async function HomeContent() {
                         </div>
                         <Link
                           href="/gacha"
-                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-bold text-rose-300 transition hover:text-white"
+                          className="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-rose-300 transition hover:text-white sm:min-h-[36px]"
                         >
                           Summon di banner ini{" "}
                           <ArrowRight className="h-3.5 w-3.5" />

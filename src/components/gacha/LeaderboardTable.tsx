@@ -92,7 +92,7 @@ export function LeaderboardTable({
           </div>
           <Link
             href="/inventory"
-            className="text-xs font-bold text-indigo-200 underline decoration-indigo-400 underline-offset-4 hover:text-white"
+            className="inline-flex min-h-[44px] items-center text-xs font-bold text-indigo-200 underline decoration-indigo-400 underline-offset-4 hover:text-white sm:min-h-[36px]"
           >
             Atur Profil Publik →
           </Link>
@@ -151,7 +151,7 @@ export function LeaderboardTable({
                 {entry.profileHref ? (
                   <Link
                     href={entry.profileHref}
-                    className="inline-flex min-h-[36px] items-center gap-1 font-bold text-amber-300 hover:text-white"
+                    className="inline-flex min-h-[44px] items-center gap-1 font-bold text-amber-300 hover:text-white sm:min-h-[36px]"
                   >
                     Showcase <ExternalLink className="h-3 w-3" />
                   </Link>
@@ -168,7 +168,7 @@ export function LeaderboardTable({
       </div>
 
       {/* Desktop Table */}
-      <div className="hidden overflow-hidden rounded-2xl border border-white/10 bg-slate-900/75 md:block">
+      <div className="hidden overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/75 lg:block">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-white/15 bg-slate-950/90 text-xs font-bold uppercase tracking-wider text-slate-200">
             <tr>
@@ -247,7 +247,7 @@ export function LeaderboardTable({
       </div>
 
       {/* Mobile Card List (no horizontal overflow) */}
-      <div className="grid gap-2.5 md:hidden">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:hidden">
         {entries.map((entry) => (
           <div
             key={entry.userId}
@@ -310,17 +310,17 @@ export function LeaderboardTable({
             Inventaris.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Link
             href="/gacha"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 via-rose-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow transition hover:brightness-110"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 via-rose-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow transition hover:brightness-110 sm:w-auto"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Tambah Koleksi
           </Link>
           <Link
             href="/inventory"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/10 sm:w-auto"
           >
             <Layers className="h-3.5 w-3.5 text-indigo-300" />
             Aktifkan Profil Publik

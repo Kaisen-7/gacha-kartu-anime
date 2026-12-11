@@ -246,7 +246,7 @@ export function BannerView({
               soundManager.playClick();
               router.refresh();
             }}
-            className="inline-flex min-h-[36px] shrink-0 items-center rounded-lg border border-amber-300/45 bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-100 transition hover:bg-amber-500/30"
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-amber-300/45 bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-100 transition hover:bg-amber-500/30 sm:min-h-[38px]"
           >
             Muat Ulang
           </button>
@@ -298,7 +298,7 @@ export function BannerView({
                 </div>
                 <div className="min-w-0 flex-1">
                   {isEvent && (
-                    <span className="mb-1 inline-flex items-center rounded-full border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                    <span className="mb-1 inline-flex max-w-full truncate items-center rounded-full border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
                       EVENT TERBATAS
                       {remainingText ? ` · ${remainingText}` : ""}
                     </span>
@@ -341,7 +341,7 @@ export function BannerView({
               soundManager.playClick();
               setShowRatesModal(true);
             }}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10 sm:min-h-[38px]"
           >
             <Info className="h-4 w-4 text-sky-400" />
             Detail Drop Rate
@@ -430,7 +430,7 @@ export function BannerView({
       />
 
       {/* Main Banner Showcase */}
-      <div className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:p-8">
+      <div className="grid gap-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:p-8">
         <div className="flex min-w-0 flex-col justify-between gap-6">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -509,7 +509,7 @@ export function BannerView({
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Kartu Rate Up Banner ({rateUpCards.length})
                 </p>
-                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                <div className="flex snap-x gap-2.5 overflow-x-auto pb-1">
                   {rateUpCards.map((card) => (
                     <button
                       key={card.id}
@@ -526,7 +526,7 @@ export function BannerView({
                           isRateUp: card.isRateUp,
                         });
                       }}
-                      className="group flex w-20 shrink-0 flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/80 p-1.5 text-center transition hover:border-rose-400/60 hover:bg-slate-900"
+                      className="group flex w-20 shrink-0 snap-start flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-slate-900/80 p-1.5 text-center transition hover:border-rose-400/60 hover:bg-slate-900"
                     >
                       <div className="relative h-24 w-16 overflow-hidden rounded-lg border border-white/15 bg-slate-950">
                         <Image
@@ -733,7 +733,7 @@ export function BannerView({
                       onChange={(e) => setCardSearch(e.target.value)}
                       placeholder="Cari nama atau seri..."
                       aria-label="Cari kartu di banner"
-                      className="min-h-[38px] w-full rounded-xl border border-white/15 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-white/15 bg-slate-950 py-1.5 pl-8 pr-3 text-base text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none sm:min-h-[38px] sm:text-xs"
                     />
                   </label>
                 </div>
@@ -767,7 +767,7 @@ export function BannerView({
                       open={isSearching || groupRarity === "UR"}
                       className="group rounded-xl border border-white/10 bg-slate-950/45"
                     >
-                      <summary className="flex min-h-[42px] cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5">
+                      <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/5">
                         <span>
                           {groupRarity} ({groupCards.length})
                         </span>

@@ -92,18 +92,18 @@ export function Navbar({ user }: NavbarProps) {
             href="/"
             onClick={handleCloseMobileMenu}
             aria-label="AnimeCard Gacha Beranda"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg text-sm font-bold tracking-tight text-white sm:text-base md:min-h-[40px]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg text-sm font-bold tracking-tight text-white sm:min-w-0 sm:text-base lg:min-h-[40px]"
           >
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-500 text-white shadow">
               <Sparkles className="h-4 w-4" />
             </span>
-            <span className="truncate sm:inline md:hidden lg:inline">
+            <span className="hidden truncate sm:inline">
               AnimeCard Gacha
             </span>
           </Link>
 
           <nav
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-1 lg:flex"
             aria-label="Navigasi utama"
           >
             {navLinks.map((item) => {
@@ -138,17 +138,17 @@ export function Navbar({ user }: NavbarProps) {
               <span>
                 {user.dailyRemaining}/{user.dailyLimit}
               </span>
-              <span className="hidden lg:inline">Pull</span>
+              <span className="hidden xl:inline">Pull</span>
             </div>
           )}
 
           {user && user.bonusPulls > 0 && (
             <div
               title="Bonus pull persisten dari konversi duplikat, misi & streak"
-              className="hidden items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300 md:flex"
+              className="hidden items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300 lg:flex"
             >
               <span>+{user.bonusPulls}</span>
-              <span className="hidden lg:inline">Bonus</span>
+              <span className="hidden xl:inline">Bonus</span>
             </div>
           )}
 
@@ -173,7 +173,7 @@ export function Navbar({ user }: NavbarProps) {
                 : "Suara aktif (klik untuk bisukan)"
             }
             data-testid="sound-mute-toggle"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white md:min-h-[40px] md:min-w-[40px]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white lg:min-h-[40px] lg:min-w-[40px]"
           >
             {isMuted ? (
               <VolumeX className="h-4 w-4 text-rose-400" />
@@ -192,17 +192,17 @@ export function Navbar({ user }: NavbarProps) {
                 type="button"
                 onClick={handleSignOut}
                 aria-label="Keluar"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white md:min-h-[40px]"
+                className="hidden min-h-[44px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white sm:inline-flex lg:min-h-[40px]"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Keluar</span>
+                <span>Keluar</span>
               </button>
             </>
           ) : (
             <Link
               href="/login"
               onClick={handleCloseMobileMenu}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow transition hover:brightness-110 md:min-h-[40px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow transition hover:brightness-110 lg:min-h-[40px]"
             >
               <LogIn className="h-3.5 w-3.5" />
               <span>Masuk</span>
@@ -216,7 +216,7 @@ export function Navbar({ user }: NavbarProps) {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
             data-testid="mobile-menu-toggle"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 hover:text-white md:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 hover:text-white lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="h-5 w-5" />
@@ -231,8 +231,12 @@ export function Navbar({ user }: NavbarProps) {
         <div
           id="mobile-nav-drawer"
           data-testid="mobile-menu-drawer"
-          className="border-t border-white/10 bg-slate-950/98 px-3 pb-4 pt-3 shadow-2xl md:hidden"
+          className="border-t border-white/10 bg-slate-950/98 px-3 pb-4 pt-3 shadow-2xl lg:hidden"
         >
+          <div className="mb-2.5 flex items-center gap-2 px-1 text-sm font-bold tracking-tight text-white sm:hidden">
+            <span>AnimeCard Gacha</span>
+          </div>
+
           {user && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs">
               <span className="max-w-[180px] truncate font-medium text-slate-200">
@@ -278,6 +282,20 @@ export function Navbar({ user }: NavbarProps) {
               );
             })}
           </nav>
+
+          {user && (
+            <div className="mt-3 border-t border-white/10 pt-3 sm:hidden">
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Keluar"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Keluar</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>
