@@ -67,8 +67,16 @@ export default function PrivacyPage() {
                 Inventaris, pengguna lain dapat melihat nama tampilan, bio
                 singkat, statistik koleksi, dan maksimal 6 kartu showcase
                 pilihan Anda; Anda dapat menonaktifkannya kembali kapan saja.
-                Kami tidak menjual, menyewakan, atau membagikan data pribadi
-                Anda kepada pihak ketiga untuk keperluan pemasaran.
+                Demikian pula, fitur{" "}
+                <strong>Tautan Publik Hasil Pull</strong> (
+                <code>/pull/[token]</code>) bersifat <em>opt-in</em> per hasil
+                pull: tautan hanya dibuat bila Anda menekan tombol &ldquo;Bagikan
+                Tautan&rdquo; pada ringkasan summon, hanya menampilkan kartu
+                dari batch pull tersebut beserta nama tampilan dan waktu pull
+                (tanpa alamat email maupun koleksi lain Anda), serta dapat Anda
+                cabut kapan saja. Kami tidak menjual, menyewakan, atau
+                membagikan data pribadi Anda kepada pihak ketiga untuk keperluan
+                pemasaran.
               </p>
             </section>
 

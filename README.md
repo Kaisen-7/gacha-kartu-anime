@@ -1,10 +1,25 @@
-# AnimeCard Gacha — Website Gacha Kartu Anime (v4)
+# AnimeCard Gacha — Website Gacha Kartu Anime (v5)
 
 Aplikasi web gacha kartu anime berbasis **Next.js 16.5 (App Router, TypeScript, Cache Components)**, **Tailwind CSS v4**, **Prisma ORM (PostgreSQL / Neon)**, **Better Auth (Google OAuth)**, dan **Motion (`motion/react`)**.
 
 Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jakarta`), konversi duplikat ke *Bonus Pull*, bonus *Streak Harian*, sistem *pity* (Soft Pity pull ke-120, Hard Pity pull ke-150), mekanik 50/50 *Rate Up*, garansi minimal 1 SR pada 10-pull, klaim misi/achievement, dan pembaruan inventaris + riwayat pull dijalankan di sisi server (`src/actions/gacha.ts`, `src/actions/missions.ts`) dalam satu `prisma.$transaction` dengan row lock `SELECT ... FOR UPDATE`.
 
-## Fitur Utama v4
+## Fitur Utama v5
+
+- **F1 — Pencarian Kartu di Inventaris & Mode Katalog (`InventoryGrid.tsx`):**
+  - Pencarian *real-time* (*case-insensitive* substring) berdasarkan nama karakter atau seri pada tab **Koleksiku** maupun **Katalog (120)**, terintegrasi dengan filter Rarity, Seri, dan urutan sortir tanpa menghilangkan penanda grayscale `"Belum Dimiliki"`.
+- **F2 — Unduh Gambar Hasil Pull via HTML5 Canvas API (`src/lib/pull-image.ts`, `SummonAnimation.tsx`):**
+  - Ekspor PNG murni di sisi klien tanpa library eksternal: layout portrait `720×1080` untuk 1x pull dan grid `5×2` landscape `1600×1060` untuk 2–10x pull, lengkap dengan branding **AnimeCard Gacha**, judul banner, waktu pull **WIB**, bingkai warna sesuai rarity, dan badge `BARU` — tanpa memuat email atau data akun sensitif.
+- **F3 — Tautan Publik Hasil Pull Opt-In & Dapat Dicabut (`src/actions/shared-pull.ts`, `/pull/[token]`, `SharedPullView.tsx`):**
+  - Tombol **Bagikan Tautan** di ringkasan summon membuat tautan bertoken acak (`base64url`) yang diverifikasi dari `PullHistory` di server (anti-spoofing), dapat dibuka tamu tanpa login secara read-only (hanya menampilkan batch pull tersebut + nama tampilan, tanpa email), serta dapat dicabut kapan saja oleh pemilik (`isRevoked`).
+- **F4 — Halaman Wiki / Detail Karakter (`/cards/[id]`, `CardDetailView.tsx`, `CardPreviewModal.tsx`):**
+  - Halaman detail karakter terbuka untuk tamu maupun pengguna login berisi kartu 3D interaktif, deskripsi karakter Bahasa Indonesia, status terbatas/permanen, daftar banner aktif & penanda Rate Up, status kepemilikan sendiri, statistik jumlah kolektor aman-privasi, serta navigasi kartu lain dari seri yang sama.
+- **F5 — Animasi Summon Bertingkat per Rarity, Tombol Lewati & Reduced Motion (`SummonAnimation.tsx`):**
+  - Efek aura dan reveal berbeda untuk setiap rarity (`R` biru tenang, `SR` ungu + pulse ring, `SSR` emas + double ring + kilatan cahaya + partikel bintang, `UR` prismatik + 2 cincin orbital + burst partikel + banner `ULTRA RARE SUMMON!!`), tombol **Lewati** selalu tampil (≥ `44×44 px`), dan dukungan `useReducedMotion()`.
+- **F6 — Skrip CLI Importer Draf Kandidat AniList (`scripts/import-anilist.ts`, `scripts/drafts/README.md`):**
+  - Skrip standalone Node.js tanpa library eksternal untuk mengambil draf kandidat karakter dari AniList GraphQL API dengan penghormatan rate limit dan deteksi duplikasi terhadap `prisma/seed.ts`. Hanya menulis draf lokal ke `scripts/drafts/` tanpa menyentuh database, seed, maupun `public/cards/`.
+
+## Fitur Inti v4 (Dipertahankan Penuh)
 
 - **Limit Harian 100 Pull/Hari, Pengingat Reset WIB & Bonus Pull Persisten (`src/lib/daily-limit.ts`, `DailyResetCountdown.tsx`):**
   - Setiap pengguna mendapat kuota **100 pull per hari** dengan lazy reset otomatis setiap pukul **00:00 WIB (`Asia/Jakarta`, UTC+7)** serta hitung mundur *real-time* menuju 00:00 WIB dan pengingat kuota tersisa saat kurang dari 3 jam sebelum reset. Sisa kuota harian hangus saat berganti hari.
@@ -49,7 +64,9 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jak
 - **Halaman Lengkap:**
   - `/` — Landing page dinamis dengan jumlah kartu/seri aktual, showcase banner aktif & event terbatas, dan footer global.
   - `/gacha` — Tab banner permanen & event terbatas (dengan badge durasi tersisa), panel kuota + countdown reset WIB + bonus pull + streak, 1x/10x Pull, indikator Pity, dan modal Detail Drop Rate.
-  - `/inventory` — Mode **Koleksiku** dan **Katalog (120)**, progres per seri, filter & sortir, panel pengaturan **Profil Publik & Showcase**, serta pin/unpin hingga 6 kartu favorit.
+  - `/inventory` — Mode **Koleksiku** dan **Katalog (120)**, pencarian nama karakter/seri, progres per seri, filter & sortir, tautan detail karakter, panel pengaturan **Profil Publik & Showcase**, serta pin/unpin hingga 6 kartu favorit.
+  - `/cards/[id]` — Halaman wiki/detail karakter interaktif (terbuka untuk tamu & pengguna login).
+  - `/pull/[token]` — Halaman publik read-only hasil pull opt-in bertoken acak (dapat dicabut pemilik).
   - `/missions` — Misi Harian WIB & Achievement Kolektor lengkap dengan progress bar dan tombol klaim Bonus Pull.
   - `/leaderboard` — Podium top 3 dan tabel/kartu peringkat kolektor responsif.
   - `/profile/[id]` — Halaman showcase kolektor (publik opt-in atau tampilan privat).

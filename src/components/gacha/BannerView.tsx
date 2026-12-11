@@ -121,6 +121,9 @@ export function BannerView({
   const [summonResult, setSummonResult] = useState<{
     cards: PulledCardDTO[];
     conversionSummary: PullConversionSummary;
+    bannerTitle: string;
+    pullBatchId: string;
+    pulledAtIso: string;
   } | null>(null);
 
   useEffect(() => {
@@ -202,6 +205,9 @@ export function BannerView({
       setSummonResult({
         cards: res.cards,
         conversionSummary: res.conversionSummary,
+        bannerTitle: activeBanner.title,
+        pullBatchId: res.pullBatchId,
+        pulledAtIso: res.pulledAtIso,
       });
       router.refresh();
     } catch {
@@ -511,6 +517,7 @@ export function BannerView({
                       onClick={() => {
                         soundManager.playClick();
                         setPreviewCard({
+                          id: card.id,
                           name: card.name,
                           series: card.series,
                           rarity: card.rarity,
@@ -796,6 +803,9 @@ export function BannerView({
         <SummonAnimation
           cards={summonResult.cards}
           conversionSummary={summonResult.conversionSummary}
+          bannerTitle={summonResult.bannerTitle}
+          pullBatchId={summonResult.pullBatchId}
+          pulledAtIso={summonResult.pulledAtIso}
           onClose={() => setSummonResult(null)}
         />
       )}

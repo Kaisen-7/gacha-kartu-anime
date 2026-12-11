@@ -1,6 +1,6 @@
 "use server";
 
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { Rarity } from "@prisma/client";
@@ -57,6 +57,8 @@ export type PullGachaResult =
       isGuaranteed: boolean;
       conversionSummary: PullConversionSummary;
       streakSummary: PullStreakSummary;
+      pullBatchId: string;
+      pulledAtIso: string;
     }
   | {
       ok: false;
@@ -369,12 +371,15 @@ export async function pullGacha(
         },
       });
 
+      const pullBatchId = randomUUID();
+
       await tx.pullHistory.createMany({
         data: pulledCards.map((c) => ({
           userId,
           bannerId: banner.id,
           cardId: c.id,
           rarity: c.rarity as Rarity,
+          batchId: pullBatchId,
         })),
       });
 
@@ -406,6 +411,8 @@ export async function pullGacha(
           bonusPullsAwarded: streakEval.streakBonusPulls,
           incrementedToday: streakEval.streakIncremented,
         },
+        pullBatchId,
+        pulledAtIso: now.toISOString(),
       };
     });
 

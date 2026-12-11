@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Layers, RotateCw, Share2, X } from "lucide-react";
+import { BookOpen, Check, Layers, RotateCw, Share2, X } from "lucide-react";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { isShareableRarity, shareRareCard } from "@/lib/share-card";
 import { soundManager } from "@/lib/sound";
 import { HoloCard } from "./HoloCard";
 
 export interface CardPreviewData {
+  id?: string;
   name: string;
   series: string;
   rarity: RarityValue;
@@ -136,6 +137,21 @@ function CardPreviewDialogBody({
               )}
               {shareFeedback ?? "Bagikan"}
             </button>
+          )}
+
+          {card.id && (
+            <Link
+              href={`/cards/${card.id}`}
+              data-testid="modal-card-detail-link"
+              onClick={() => {
+                soundManager.playClick();
+                onClose();
+              }}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-sm font-bold text-amber-100 transition hover:bg-amber-500/25"
+            >
+              <BookOpen className="h-4 w-4 text-amber-300" />
+              Detail Karakter
+            </Link>
           )}
 
           <Link

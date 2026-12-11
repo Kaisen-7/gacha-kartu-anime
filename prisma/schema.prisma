@@ -41,6 +41,7 @@ model User {
   pullHistories      PullHistory[]
   dailyMissionClaims UserDailyMissionClaim[]
   achievementClaims  UserAchievementClaim[]
+  sharedPulls        SharedPull[]
 }
 
 model Session {
@@ -109,9 +110,10 @@ model Banner {
   startDate DateTime      @default(now())
   endDate   DateTime?
 
-  cards     BannerCard[]
-  pities    PityTracker[]
-  histories PullHistory[]
+  cards       BannerCard[]
+  pities      PityTracker[]
+  histories   PullHistory[]
+  sharedPulls SharedPull[]
 }
 
 model BannerCard {
@@ -158,12 +160,32 @@ model PullHistory {
   bannerId  String
   cardId    String
   rarity    Rarity
+  batchId   String?
   createdAt DateTime @default(now())
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
   card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
 
+  @@index([userId, createdAt])
+  @@index([userId, batchId])
+}
+
+model SharedPull {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  bannerId  String
+  batchId   String
+  cardIds   String[]
+  isRevoked Boolean  @default(false)
+  pulledAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, batchId])
   @@index([userId, createdAt])
 }
 
