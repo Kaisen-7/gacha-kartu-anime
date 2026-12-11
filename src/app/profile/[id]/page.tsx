@@ -164,8 +164,17 @@ async function ProfileContent({
         </div>
 
         {dbOffline ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-            Database belum dapat dihubungi untuk memuat profil kolektor.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+            <p>
+              Koneksi ke server sedang sibuk. Silakan muat ulang halaman
+              beberapa saat lagi untuk melihat profil kolektor.
+            </p>
+            <a
+              href={`/profile/${encodeURIComponent(id)}`}
+              className="inline-flex min-h-[38px] items-center rounded-lg border border-amber-300/40 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/30"
+            >
+              Muat Ulang
+            </a>
           </div>
         ) : notFound ? (
           <div className="mx-auto flex max-w-md flex-col items-center rounded-3xl border border-white/10 bg-slate-900/75 p-10 text-center">

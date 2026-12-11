@@ -44,6 +44,15 @@ const FALLBACK_BANNERS: BannerItem[] = [
   },
 ];
 
+async function queryWithSingleRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return await fn();
+  }
+}
+
 async function GachaContent() {
   const session = await getServerSession();
   const userId = session?.user?.id ?? null;
@@ -56,43 +65,45 @@ async function GachaContent() {
 
   const now = new Date();
   try {
-    const [activeBanners, user, pities] = await Promise.all([
-      prisma.banner.findMany({
-        where: buildActiveBannerWhere(now),
-        orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
-        include: {
-          cards: {
-            include: { card: true },
+    const [activeBanners, user, pities] = await queryWithSingleRetry(() =>
+      Promise.all([
+        prisma.banner.findMany({
+          where: buildActiveBannerWhere(now),
+          orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
+          include: {
+            cards: {
+              include: { card: true },
+            },
           },
-        },
-      }),
-      userId
-        ? prisma.user.findUnique({
-            where: { id: userId },
-            select: {
-              name: true,
-              email: true,
-              dailyPullDate: true,
-              dailyPullsUsed: true,
-              bonusPulls: true,
-              dupePoints: true,
-              currentStreak: true,
-              longestStreak: true,
-              lastStreakDate: true,
-            },
-          })
-        : Promise.resolve(null),
-      userId
-        ? prisma.pityTracker.findMany({
-            where: { userId },
-            select: {
-              bannerId: true,
-              pityCount: true,
-              isGuaranteed: true,
-            },
-          })
-        : Promise.resolve([]),
-    ]);
+        }),
+        userId
+          ? prisma.user.findUnique({
+              where: { id: userId },
+              select: {
+                name: true,
+                email: true,
+                dailyPullDate: true,
+                dailyPullsUsed: true,
+                bonusPulls: true,
+                dupePoints: true,
+                currentStreak: true,
+                longestStreak: true,
+                lastStreakDate: true,
+              },
+            })
+          : Promise.resolve(null),
+        userId
+          ? prisma.pityTracker.findMany({
+              where: { userId },
+              select: {
+                bannerId: true,
+                pityCount: true,
+                isGuaranteed: true,
+              },
+            })
+          : Promise.resolve([]),
+      ])
+    );
 
     if (activeBanners.length > 0) {
       bannersData = activeBanners.map((b) => ({

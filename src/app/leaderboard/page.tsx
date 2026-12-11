@@ -75,7 +75,7 @@ async function LeaderboardContent() {
   return (
     <>
       <Navbar user={userSummary} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
         <div className="mb-6">
           <h1 className="text-3xl font-extrabold tracking-tight text-white">
             Peringkat Kolektor
@@ -87,8 +87,17 @@ async function LeaderboardContent() {
         </div>
 
         {dbOffline ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-            Database belum dapat dihubungi untuk memuat papan peringkat.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+            <p>
+              Koneksi ke server sedang sibuk. Silakan muat ulang halaman
+              beberapa saat lagi untuk melihat papan peringkat.
+            </p>
+            <a
+              href="/leaderboard"
+              className="inline-flex min-h-[38px] items-center rounded-lg border border-amber-300/40 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/30"
+            >
+              Muat Ulang
+            </a>
           </div>
         ) : (
           <LeaderboardTable

@@ -1,7 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Crown, ExternalLink, Flame, Layers, Medal, Star, Trophy } from "lucide-react";
+import {
+  Crown,
+  ExternalLink,
+  Flame,
+  Layers,
+  Lock,
+  Medal,
+  Sparkles,
+  Star,
+  Trophy,
+} from "lucide-react";
 import type { LeaderboardEntryDTO } from "@/lib/leaderboard";
 
 export interface LeaderboardTableProps {
@@ -141,12 +151,13 @@ export function LeaderboardTable({
                 {entry.profileHref ? (
                   <Link
                     href={entry.profileHref}
-                    className="inline-flex items-center gap-1 font-bold text-amber-300 hover:text-white"
+                    className="inline-flex min-h-[36px] items-center gap-1 font-bold text-amber-300 hover:text-white"
                   >
                     Showcase <ExternalLink className="h-3 w-3" />
                   </Link>
                 ) : (
-                  <span className="text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300">
+                    <Lock className="h-3 w-3 text-slate-400" />
                     Profil Privat
                   </span>
                 )}
@@ -159,7 +170,7 @@ export function LeaderboardTable({
       {/* Desktop Table */}
       <div className="hidden overflow-hidden rounded-2xl border border-white/10 bg-slate-900/75 md:block">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-white/10 bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400">
+          <thead className="border-b border-white/15 bg-slate-950/90 text-xs font-bold uppercase tracking-wider text-slate-200">
             <tr>
               <th className="px-4 py-3">Peringkat</th>
               <th className="px-4 py-3">Kolektor</th>
@@ -218,12 +229,15 @@ export function LeaderboardTable({
                   {entry.profileHref ? (
                     <Link
                       href={entry.profileHref}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
                     >
                       Lihat <ExternalLink className="h-3 w-3" />
                     </Link>
                   ) : (
-                    <span className="text-xs text-slate-500">Privat</span>
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300">
+                      <Lock className="h-3 w-3 text-slate-400" />
+                      Profil Privat
+                    </span>
                   )}
                 </td>
               </tr>
@@ -260,13 +274,14 @@ export function LeaderboardTable({
               {entry.profileHref ? (
                 <Link
                   href={entry.profileHref}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-200"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
                 >
                   Showcase <ExternalLink className="h-3 w-3" />
                 </Link>
               ) : (
-                <span className="shrink-0 text-[11px] text-slate-500">
-                  Privat
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300">
+                  <Lock className="h-3 w-3 text-slate-400" />
+                  Profil Privat
                 </span>
               )}
             </div>
@@ -281,6 +296,36 @@ export function LeaderboardTable({
             </div>
           </div>
         ))}
+      </div>
+      {/* Compact Summary Footer Card */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/75 p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="space-y-1">
+          <p className="text-sm font-bold text-white">
+            Total {totalRankedPlayers.toLocaleString("id-ID")} Kolektor
+            Terperingkat
+          </p>
+          <p className="text-xs text-slate-300">
+            Ingin naik peringkat atau memamerkan kartu UR/SSR favoritmu? Tambah
+            koleksi lewat Gacha atau aktifkan Profil Publik Showcase di
+            Inventaris.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/gacha"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-600 via-rose-500 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow transition hover:brightness-110"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Tambah Koleksi
+          </Link>
+          <Link
+            href="/inventory"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+          >
+            <Layers className="h-3.5 w-3.5 text-indigo-300" />
+            Aktifkan Profil Publik
+          </Link>
+        </div>
       </div>
     </div>
   );

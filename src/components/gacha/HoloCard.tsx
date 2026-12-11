@@ -342,6 +342,8 @@ export function HoloCard({
             alt={`${name} — ${series}`}
             fill
             sizes={sizesAttr}
+            loading={variant !== "grid" ? "eager" : "lazy"}
+            fetchPriority={variant !== "grid" ? "high" : undefined}
             draggable={false}
             className={`object-cover object-top transition duration-300 ${
               variant === "grid" ? "hover-zoom-img" : ""

@@ -155,10 +155,10 @@ export function MissionsView({
     <div className="space-y-6">
       {/* Stats Summary */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4">
+        <div className="min-w-0 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 sm:p-4">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-            <Gift className="h-4 w-4" />
-            <span>Bonus Pull Aktif</span>
+            <Gift className="h-4 w-4 shrink-0" />
+            <span className="truncate">Bonus Pull Aktif</span>
           </div>
           <p className="mt-1.5 text-2xl font-extrabold text-white">
             {bonusPulls}
@@ -168,10 +168,10 @@ export function MissionsView({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-sky-400/30 bg-sky-500/10 p-4">
+        <div className="min-w-0 rounded-2xl border border-sky-400/30 bg-sky-500/10 p-3.5 sm:p-4">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-300">
-            <Ticket className="h-4 w-4" />
-            <span>Pull Hari Ini (WIB)</span>
+            <Ticket className="h-4 w-4 shrink-0" />
+            <span className="truncate">Pull Hari Ini (WIB)</span>
           </div>
           <p className="mt-1.5 text-2xl font-extrabold text-white">
             {metrics.dailyPulls}
@@ -183,10 +183,10 @@ export function MissionsView({
           />
         </div>
 
-        <div className="rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-4">
+        <div className="min-w-0 rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-3.5 sm:p-4">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-300">
-            <Sparkles className="h-4 w-4" />
-            <span>Total Pull / Unik</span>
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span className="truncate">Total Pull / Unik</span>
           </div>
           <p className="mt-1.5 text-2xl font-extrabold text-white">
             {metrics.totalPulls}
@@ -197,10 +197,10 @@ export function MissionsView({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-orange-400/30 bg-orange-500/10 p-4">
+        <div className="min-w-0 rounded-2xl border border-orange-400/30 bg-orange-500/10 p-3.5 sm:p-4">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-orange-300">
-            <Flame className="h-4 w-4" />
-            <span>Streak Terpanjang</span>
+            <Flame className="h-4 w-4 shrink-0" />
+            <span className="truncate">Streak Terpanjang</span>
           </div>
           <p className="mt-1.5 text-2xl font-extrabold text-white">
             {metrics.longestStreak} Hari

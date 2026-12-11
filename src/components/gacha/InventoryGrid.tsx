@@ -409,7 +409,7 @@ export function InventoryGrid({
 
       {/* Collection Progress & Duplicate Conversion Info */}
       <div className="grid gap-4 rounded-2xl border border-white/10 bg-slate-900/80 p-4 sm:grid-cols-[1.2fr_1fr]">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
             <span>Progres Katalog Koleksi</span>
             <span className="font-extrabold text-white">
@@ -658,8 +658,8 @@ export function InventoryGrid({
       ) : (
         <>
           {/* Filters & Sort */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/75 p-4">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-slate-900/75 p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400">
                 <Filter className="h-3.5 w-3.5" />
                 Rarity:
@@ -680,13 +680,15 @@ export function InventoryGrid({
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-xs text-slate-300">
-                <span className="font-semibold text-slate-400">Seri:</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-3">
+              <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-slate-300 sm:flex-initial">
+                <span className="shrink-0 font-semibold text-slate-400">
+                  Seri:
+                </span>
                 <select
                   value={seriesFilter}
                   onChange={(e) => setSeriesFilter(e.target.value)}
-                  className="min-h-[36px] max-w-[190px] rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-400 focus:outline-none"
+                  className="min-h-[36px] w-full min-w-0 rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-400 focus:outline-none sm:max-w-[190px]"
                 >
                   <option value="ALL">Semua Seri</option>
                   {seriesOptions.map((series) => (
@@ -697,15 +699,15 @@ export function InventoryGrid({
                 </select>
               </label>
 
-              <label className="flex items-center gap-2 text-xs text-slate-300">
-                <span className="inline-flex items-center gap-1 font-semibold text-slate-400">
+              <label className="flex min-w-0 flex-1 items-center gap-2 text-xs text-slate-300 sm:flex-initial">
+                <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-slate-400">
                   <ArrowUpDown className="h-3.5 w-3.5" />
                   Urut:
                 </span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="min-h-[36px] rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-400 focus:outline-none"
+                  className="min-h-[36px] w-full min-w-0 rounded-lg border border-white/15 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-400 focus:outline-none sm:w-auto"
                 >
                   <option value="rarity">Rarity (UR → R)</option>
                   <option value="newest">Terbaru</option>
@@ -714,7 +716,7 @@ export function InventoryGrid({
                 </select>
               </label>
 
-              <span className="text-xs text-slate-400">
+              <span className="w-full text-xs text-slate-400 sm:w-auto">
                 Menampilkan {displayedCount} kartu
               </span>
             </div>

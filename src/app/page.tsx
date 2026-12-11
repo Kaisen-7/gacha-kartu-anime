@@ -132,6 +132,8 @@ async function HomeContent() {
 
   const featuredBanner = activeBanners[0];
   const bannerCount = activeBanners.length > 0 ? activeBanners.length : 3;
+  const eventBanners = activeBanners.filter((b) => b.endDateIso !== null);
+  const permanentBanners = activeBanners.filter((b) => b.endDateIso === null);
 
   return (
     <>
@@ -139,7 +141,7 @@ async function HomeContent() {
       <main className="relative flex-1 overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(244,63,94,0.16),_transparent_45%),radial-gradient(circle_at_bottom_right,_rgba(99,102,241,0.18),_transparent_45%)]" />
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-[1.2fr_1fr] lg:py-20">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 lg:grid-cols-[1.2fr_1fr] lg:py-12">
           <div className="space-y-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
               <Sparkles className="h-3.5 w-3.5" />
@@ -241,7 +243,7 @@ async function HomeContent() {
             </h2>
 
             <div className="mt-4 flex items-center gap-5">
-              <div className="relative h-48 w-32 shrink-0 overflow-hidden rounded-2xl border border-white/15 shadow-lg">
+              <div className="relative h-48 w-32 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-slate-950 shadow-lg">
                 <Image
                   src={featuredBanner?.imageUrl ?? "/cards/banner-frieren.jpg"}
                   alt={
@@ -250,7 +252,9 @@ async function HomeContent() {
                   }
                   fill
                   sizes="128px"
-                  className="object-cover"
+                  loading="eager"
+                  fetchPriority="high"
+                  className="object-cover object-top"
                 />
               </div>
               <div className="space-y-3 text-sm text-slate-300">
@@ -288,7 +292,7 @@ async function HomeContent() {
         {activeBanners.length > 0 && (
           <section
             aria-label="Banner Showcase"
-            className="relative mx-auto max-w-6xl px-4 pb-16"
+            className="relative mx-auto max-w-6xl px-4 pb-10 lg:pb-12"
           >
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -301,59 +305,133 @@ async function HomeContent() {
               </div>
               <Link
                 href="/gacha"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-300 hover:text-rose-200"
+                className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-rose-300 hover:text-rose-200"
               >
                 Buka Halaman Gacha <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {activeBanners.map((banner) => (
-                <div
-                  key={banner.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/80 shadow-lg transition hover:border-rose-400/40"
-                >
-                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-slate-950">
-                    <Image
-                      src={banner.imageUrl}
-                      alt={banner.title}
-                      fill
-                      sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 240px"
-                      className="object-cover object-top"
-                    />
-                    {banner.endDateIso && (
-                      <div className="absolute left-2.5 top-2.5 z-10 rounded-full border border-amber-300/50 bg-slate-950/85 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 backdrop-blur-sm">
-                        EVENT TERBATAS
-                        {banner.remainingLabel
-                          ? ` · ${banner.remainingLabel}`
-                          : ""}
-                      </div>
-                    )}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/90 to-transparent" />
-                  </div>
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
-                    <div>
-                      <h3 className="line-clamp-2 text-xs font-bold text-white sm:text-sm">
-                        {banner.title.split("—")[0]?.trim() ?? banner.title}
-                      </h3>
-                      <p className="mt-1 line-clamp-2 text-[11px] font-medium text-amber-300/90">
-                        Rate Up:{" "}
-                        {banner.rateUpNames.length > 0
-                          ? banner.rateUpNames.join(", ")
-                          : "Standard"}
-                      </p>
-                    </div>
-                    <Link
-                      href="/gacha"
-                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-bold text-rose-300 transition hover:text-white"
-                    >
-                      Summon di banner ini{" "}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
+            {eventBanners.length > 0 && (
+              <div className="mb-6">
+                <div className="mb-3 flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-amber-400" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-200">
+                    Banner Event Terbatas ({eventBanners.length})
+                  </h3>
                 </div>
-              ))}
-            </div>
+                <div
+                  className={`grid grid-cols-1 gap-4 ${
+                    eventBanners.length > 1 ? "sm:grid-cols-2" : ""
+                  }`}
+                >
+                  {eventBanners.map((banner) => (
+                    <div
+                      key={banner.id}
+                      data-testid="home-banner-card"
+                      data-banner-group="event"
+                      className="flex flex-row overflow-hidden rounded-2xl border border-amber-400/25 bg-slate-900/85 shadow-lg transition hover:border-amber-400/50"
+                    >
+                      <div
+                        data-testid="home-banner-image-wrap"
+                        className="relative aspect-[3/4] w-28 shrink-0 overflow-hidden bg-slate-950 sm:w-36 md:w-40"
+                      >
+                        <Image
+                          src={banner.imageUrl}
+                          alt={banner.title}
+                          fill
+                          sizes="(max-width: 640px) 112px, 160px"
+                          className="object-cover object-top"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-950/85 to-transparent" />
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">
+                        <div className="space-y-2">
+                          <span className="inline-flex rounded-full border border-amber-300/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                            EVENT TERBATAS
+                            {banner.remainingLabel
+                              ? ` · ${banner.remainingLabel}`
+                              : ""}
+                          </span>
+                          <h4 className="line-clamp-2 text-sm font-bold text-white sm:text-base">
+                            {banner.title.split("—")[0]?.trim() ?? banner.title}
+                          </h4>
+                          <p className="line-clamp-2 text-xs font-medium text-amber-300/90">
+                            Rate Up:{" "}
+                            {banner.rateUpNames.length > 0
+                              ? banner.rateUpNames.join(", ")
+                              : "Standard"}
+                          </p>
+                        </div>
+                        <Link
+                          href="/gacha"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-rose-300 transition hover:text-white"
+                        >
+                          Summon di banner ini{" "}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {permanentBanners.length > 0 && (
+              <div>
+                {eventBanners.length > 0 && (
+                  <div className="mb-3 flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-indigo-400" />
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                      Banner Permanen ({permanentBanners.length})
+                    </h3>
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                  {permanentBanners.map((banner) => (
+                    <div
+                      key={banner.id}
+                      data-testid="home-banner-card"
+                      data-banner-group="permanent"
+                      className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-slate-900/80 shadow-lg transition hover:border-rose-400/40"
+                    >
+                      <div
+                        data-testid="home-banner-image-wrap"
+                        className="relative aspect-[3/4] w-full shrink-0 overflow-hidden bg-slate-950"
+                      >
+                        <Image
+                          src={banner.imageUrl}
+                          alt={banner.title}
+                          fill
+                          sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 220px"
+                          className="object-cover object-top"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/90 to-transparent" />
+                      </div>
+                      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5">
+                        <div>
+                          <h4 className="line-clamp-2 text-xs font-bold text-white sm:text-sm">
+                            {banner.title.split("—")[0]?.trim() ?? banner.title}
+                          </h4>
+                          <p className="mt-1 line-clamp-2 text-[11px] font-medium text-amber-300/90">
+                            Rate Up:{" "}
+                            {banner.rateUpNames.length > 0
+                              ? banner.rateUpNames.join(", ")
+                              : "Standard"}
+                          </p>
+                        </div>
+                        <Link
+                          href="/gacha"
+                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-bold text-rose-300 transition hover:text-white"
+                        >
+                          Summon di banner ini{" "}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         )}
       </main>

@@ -82,13 +82,17 @@ export function DailyResetCountdown({
 
   return (
     <p
-      className={`text-[10px] ${
-        showUrgentWarning ? "font-semibold text-amber-300" : "text-slate-400"
+      className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium sm:text-xs ${
+        showUrgentWarning ? "text-amber-200" : "text-sky-100/90"
       }`}
     >
-      Reset 00:00 WIB{" "}
-      <span className="font-mono text-slate-300">
-        · {countdown ? countdown.formatted : "--:--:--"}
+      <span className="whitespace-nowrap">Reset 00:00 WIB</span>
+      <span
+        className={`font-mono font-bold tabular-nums whitespace-nowrap ${
+          showUrgentWarning ? "text-amber-200" : "text-white"
+        }`}
+      >
+        {countdown ? countdown.formatted : "--:--:--"}
       </span>
     </p>
   );

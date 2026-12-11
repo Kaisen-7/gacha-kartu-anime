@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,12 +10,14 @@ import {
   Layers,
   LogIn,
   LogOut,
+  Menu,
   Sparkles,
   Target,
   Ticket,
   Trophy,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { soundManager } from "@/lib/sound";
@@ -37,18 +39,37 @@ interface NavbarProps {
 export function Navbar({ user }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const isMuted = useSyncExternalStore(
     soundManager.subscribe,
     () => soundManager.isMuted(),
     () => false
   );
 
+  // Kepatuhan React <Activity>: tutup drawer saat rute menjadi hidden atau berubah
+  useLayoutEffect(() => {
+    return () => {
+      setMobileMenuOpen(false);
+    };
+  }, [pathname]);
+
   function handleToggleMute() {
     soundManager.toggleMuted();
     soundManager.playClick();
   }
 
+  function handleToggleMobileMenu() {
+    soundManager.playClick();
+    setMobileMenuOpen((prev) => !prev);
+  }
+
+  function handleCloseMobileMenu() {
+    setMobileMenuOpen(false);
+  }
+
   async function handleSignOut() {
+    setMobileMenuOpen(false);
     await signOut();
     router.refresh();
   }
@@ -63,22 +84,28 @@ export function Navbar({ user }: NavbarProps) {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/90 backdrop-blur-xl">
       <BgmController />
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-5">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-4 sm:py-2.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <Link
             href="/"
+            onClick={handleCloseMobileMenu}
             aria-label="AnimeCard Gacha Beranda"
-            className="flex shrink-0 items-center gap-2 text-base font-bold tracking-tight text-white"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg text-sm font-bold tracking-tight text-white sm:text-base md:min-h-[40px]"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-500 text-white shadow">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-500 text-white shadow">
               <Sparkles className="h-4 w-4" />
             </span>
-            <span className="hidden lg:inline">AnimeCard Gacha</span>
+            <span className="truncate sm:inline md:hidden lg:inline">
+              AnimeCard Gacha
+            </span>
           </Link>
 
-          <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Navigasi utama">
+          <nav
+            className="hidden items-center gap-1 md:flex"
+            aria-label="Navigasi utama"
+          >
             {navLinks.map((item) => {
               const Icon = item.icon;
               const active = pathname === item.href;
@@ -87,21 +114,54 @@ export function Navbar({ user }: NavbarProps) {
                   key={item.href}
                   href={item.href}
                   title={item.label}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium transition sm:px-2.5 ${
+                  className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition ${
                     active
-                      ? "bg-white/15 text-white"
-                      : "text-slate-400 hover:bg-white/5 hover:text-white"
+                      ? "border border-white/15 bg-white/15 text-white shadow-sm"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                  <span className="hidden md:inline">{item.label}</span>
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {user && (
+            <div
+              title="Sisa kuota pull harian (Reset 00:00 WIB)"
+              className="flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200 sm:text-sm"
+            >
+              <Ticket className="h-3.5 w-3.5 text-sky-400" />
+              <span>
+                {user.dailyRemaining}/{user.dailyLimit}
+              </span>
+              <span className="hidden lg:inline">Pull</span>
+            </div>
+          )}
+
+          {user && user.bonusPulls > 0 && (
+            <div
+              title="Bonus pull persisten dari konversi duplikat, misi & streak"
+              className="hidden items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300 md:flex"
+            >
+              <span>+{user.bonusPulls}</span>
+              <span className="hidden lg:inline">Bonus</span>
+            </div>
+          )}
+
+          {user && (user.currentStreak ?? 0) > 0 && (
+            <div
+              title={`Streak aktif: ${user.currentStreak} hari berturut-turut`}
+              className="hidden items-center gap-1 rounded-full border border-orange-400/35 bg-orange-500/15 px-2.5 py-1 text-xs font-bold text-orange-300 lg:flex"
+            >
+              <Flame className="h-3.5 w-3.5 text-orange-400" />
+              <span>{user.currentStreak}h</span>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleToggleMute}
@@ -113,7 +173,7 @@ export function Navbar({ user }: NavbarProps) {
                 : "Suara aktif (klik untuk bisukan)"
             }
             data-testid="sound-mute-toggle"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-300 transition hover:bg-white/10 hover:text-white md:min-h-[40px] md:min-w-[40px]"
           >
             {isMuted ? (
               <VolumeX className="h-4 w-4 text-rose-400" />
@@ -124,38 +184,7 @@ export function Navbar({ user }: NavbarProps) {
 
           {user ? (
             <>
-              <div
-                title="Sisa kuota pull harian (Reset 00:00 WIB)"
-                className="flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200 sm:text-sm"
-              >
-                <Ticket className="h-3.5 w-3.5 text-sky-400" />
-                <span>
-                  {user.dailyRemaining}/{user.dailyLimit}
-                </span>
-                <span className="hidden sm:inline">Pull</span>
-              </div>
-
-              {user.bonusPulls > 0 && (
-                <div
-                  title="Bonus pull persisten dari konversi duplikat & streak"
-                  className="flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-300"
-                >
-                  <span>+{user.bonusPulls}</span>
-                  <span className="hidden sm:inline">Bonus</span>
-                </div>
-              )}
-
-              {(user.currentStreak ?? 0) > 0 && (
-                <div
-                  title={`Streak aktif: ${user.currentStreak} hari berturut-turut`}
-                  className="hidden items-center gap-1 rounded-full border border-orange-400/35 bg-orange-500/15 px-2.5 py-1 text-xs font-bold text-orange-300 md:flex"
-                >
-                  <Flame className="h-3.5 w-3.5 text-orange-400" />
-                  <span>{user.currentStreak}h</span>
-                </div>
-              )}
-
-              <span className="hidden max-w-[130px] truncate text-xs text-slate-400 lg:inline">
+              <span className="hidden max-w-[120px] truncate text-xs text-slate-300 xl:inline">
                 {user.name || user.email}
               </span>
 
@@ -163,7 +192,7 @@ export function Navbar({ user }: NavbarProps) {
                 type="button"
                 onClick={handleSignOut}
                 aria-label="Keluar"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 hover:text-white"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white md:min-h-[40px]"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Keluar</span>
@@ -172,14 +201,85 @@ export function Navbar({ user }: NavbarProps) {
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-indigo-500 px-3 py-1.5 text-xs font-semibold text-white shadow transition hover:brightness-110"
+              onClick={handleCloseMobileMenu}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-gradient-to-r from-rose-500 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow transition hover:brightness-110 md:min-h-[40px]"
             >
               <LogIn className="h-3.5 w-3.5" />
-              Masuk
+              <span>Masuk</span>
             </Link>
           )}
+
+          <button
+            type="button"
+            onClick={handleToggleMobileMenu}
+            aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            data-testid="mobile-menu-toggle"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 hover:text-white md:hidden"
+          >
+            {mobileMenuOpen ? (
+              <X className="h-5 w-5" />
+            ) : (
+              <Menu className="h-5 w-5" />
+            )}
+          </button>
         </div>
       </div>
+
+      {mobileMenuOpen && (
+        <div
+          id="mobile-nav-drawer"
+          data-testid="mobile-menu-drawer"
+          className="border-t border-white/10 bg-slate-950/98 px-3 pb-4 pt-3 shadow-2xl md:hidden"
+        >
+          {user && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs">
+              <span className="max-w-[180px] truncate font-medium text-slate-200">
+                {user.name || user.email}
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {user.bonusPulls > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-300">
+                    +{user.bonusPulls} Bonus
+                  </span>
+                )}
+                {(user.currentStreak ?? 0) > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-orange-400/35 bg-orange-500/15 px-2.5 py-0.5 font-bold text-orange-300">
+                    <Flame className="h-3 w-3 text-orange-400" />
+                    {user.currentStreak}h Streak
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <nav
+            className="grid grid-cols-1 gap-1"
+            aria-label="Navigasi utama mobile"
+          >
+            {navLinks.map((item) => {
+              const Icon = item.icon;
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={handleCloseMobileMenu}
+                  className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    active
+                      ? "border border-white/15 bg-white/15 text-white"
+                      : "text-slate-300 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

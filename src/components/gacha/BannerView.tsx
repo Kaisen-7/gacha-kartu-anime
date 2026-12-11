@@ -225,11 +225,25 @@ export function BannerView({
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
       {dbOffline && (
-        <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-          Database belum tersambung atau belum di-seed. Menampilkan pratinjau
-          banner — jalankan <code className="font-mono">npx prisma db push</code>{" "}
-          dan <code className="font-mono">npx prisma db seed</code> untuk
-          mengaktifkan transaksi pull nyata.
+        <div
+          role="status"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-100 sm:text-sm"
+        >
+          <p className="min-w-0 flex-1 leading-relaxed">
+            Koneksi ke server sedang sibuk. Menampilkan pratinjau banner
+            sementara — silakan muat ulang beberapa saat lagi untuk melakukan
+            summon.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              router.refresh();
+            }}
+            className="inline-flex min-h-[36px] shrink-0 items-center rounded-lg border border-amber-300/45 bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-100 transition hover:bg-amber-500/30"
+          >
+            Muat Ulang
+          </button>
         </div>
       )}
 
@@ -238,7 +252,7 @@ export function BannerView({
         <div
           role="tablist"
           aria-label="Pilih Banner Gacha"
-          className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+          className="mb-5 flex snap-x gap-2.5 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-4"
         >
           {banners.map((b) => {
             const isSelected = b.id === activeBanner.id;
@@ -261,19 +275,19 @@ export function BannerView({
                   setSelectedBannerId(b.id);
                   setStatusMsg(null);
                 }}
-                className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${
+                className={`flex w-[74vw] max-w-[260px] shrink-0 snap-start items-center gap-2.5 rounded-2xl border p-2.5 text-left transition sm:w-auto sm:max-w-none ${
                   isSelected
                     ? "border-rose-400/70 bg-gradient-to-r from-rose-500/20 via-amber-500/10 to-indigo-500/20 text-white shadow-lg"
                     : "border-white/10 bg-slate-900/70 text-slate-300 hover:bg-slate-800/80"
                 }`}
               >
-                <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/15">
+                <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-slate-950">
                   <Image
                     src={b.imageUrl}
                     alt={b.title}
                     fill
                     sizes="40px"
-                    className="object-cover"
+                    className="object-cover object-top"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -410,7 +424,7 @@ export function BannerView({
       />
 
       {/* Main Banner Showcase */}
-      <div className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.35fr_1fr] lg:p-8">
+      <div className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:p-8">
         <div className="flex min-w-0 flex-col justify-between gap-6">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -449,13 +463,15 @@ export function BannerView({
 
           <div className="relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60 p-4">
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-              <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15">
+              <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-slate-900">
                 <Image
                   src={activeBanner.imageUrl}
                   alt={activeBanner.title}
                   fill
                   sizes="96px"
-                  className="object-cover"
+                  loading="eager"
+                  fetchPriority="high"
+                  className="object-cover object-top"
                 />
               </div>
               <div className="min-w-0">
@@ -528,19 +544,19 @@ export function BannerView({
           </div>
 
           {/* Pull Actions */}
-          <div className="flex flex-wrap items-center gap-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => handlePull(1)}
               disabled={
                 isPulling || dbOffline || (isLoggedIn && totalAvailable < 1)
               }
-              className="flex min-h-[56px] min-w-[140px] flex-1 flex-col items-center justify-center rounded-2xl border border-white/15 bg-slate-800/90 px-5 py-3 text-white shadow-lg transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[155px]"
+              className="flex min-h-[58px] w-full flex-col items-center justify-center rounded-2xl border border-white/20 bg-slate-800 px-5 py-3 text-white shadow-lg transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:border-white/15 disabled:bg-slate-800/90 disabled:text-slate-300 disabled:shadow-none"
             >
               <span className="text-base font-extrabold">
                 {isLoggedIn ? "1x Pull" : "Masuk untuk 1x Pull"}
               </span>
-              <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-sky-300">
+              <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-sky-200">
                 <Ticket className="h-3.5 w-3.5" />1 Pull
               </span>
             </button>
@@ -551,7 +567,7 @@ export function BannerView({
               disabled={
                 isPulling || dbOffline || (isLoggedIn && totalAvailable < 10)
               }
-              className="flex min-h-[56px] min-w-[160px] flex-1 flex-col items-center justify-center rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-5 py-3 text-white shadow-xl shadow-rose-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[185px]"
+              className="flex min-h-[58px] w-full flex-col items-center justify-center rounded-2xl bg-gradient-to-r from-rose-600 via-rose-500 to-indigo-600 px-5 py-3 text-white shadow-xl shadow-rose-600/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:border disabled:border-white/15 disabled:bg-slate-800 disabled:bg-none disabled:text-slate-300 disabled:shadow-none"
             >
               <span className="text-base font-extrabold">
                 {isPulling
@@ -571,21 +587,27 @@ export function BannerView({
         {/* Featured UR Holo Preview */}
         <div className="flex flex-col items-center justify-center">
           {featuredCard && (
-            <div className="w-60 sm:w-64">
-              <HoloCard
-                name={featuredCard.name}
-                series={featuredCard.series}
-                rarity={featuredCard.rarity}
-                imageUrl={featuredCard.imageUrl}
-                description={featuredCard.description}
-                isRateUp={featuredCard.isRateUp}
-                variant="reveal"
-                interactive={true}
-                flippable={true}
+            <div className="relative rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-3.5 shadow-2xl">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-3 -z-10 rounded-[32px] bg-[radial-gradient(circle,_rgba(244,63,94,0.22),_rgba(99,102,241,0.12)_55%,_transparent_75%)] blur-xl"
               />
+              <div className="w-56 sm:w-64 lg:w-[284px]">
+                <HoloCard
+                  name={featuredCard.name}
+                  series={featuredCard.series}
+                  rarity={featuredCard.rarity}
+                  imageUrl={featuredCard.imageUrl}
+                  description={featuredCard.description}
+                  isRateUp={featuredCard.isRateUp}
+                  variant="reveal"
+                  interactive={true}
+                  flippable={true}
+                />
+              </div>
             </div>
           )}
-          <p className="mt-3 text-center text-xs text-slate-400">
+          <p className="mt-3 text-center text-xs text-slate-300">
             Geser kartu untuk tilt 3D · Ketuk kartu untuk melihat detail
           </p>
         </div>

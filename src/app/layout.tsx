@@ -28,39 +28,60 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-slate-950 text-slate-100">
         {children}
         <footer className="border-t border-white/10 bg-slate-950 text-slate-400">
-          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-xs sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <p className="font-semibold text-slate-300">
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 text-xs md:flex-row md:items-center md:justify-between">
+            <div className="max-w-md space-y-1">
+              <p className="font-semibold text-slate-200">
                 © 2026 AnimeCard Gacha
               </p>
-              <p className="max-w-xl leading-relaxed text-slate-400">
+              <p className="leading-relaxed text-slate-400">
                 AnimeCard Gacha — fan project non-komersial. Seluruh karakter
                 dan artwork adalah milik pemegang hak cipta masing-masing.
               </p>
             </div>
             <nav
               aria-label="Navigasi footer"
-              className="flex flex-wrap items-center gap-x-5 gap-y-2 font-medium"
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 font-medium md:justify-end"
             >
-              <Link href="/" className="transition hover:text-white">
+              <Link
+                href="/"
+                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+              >
                 Beranda
               </Link>
-              <Link href="/gacha" className="transition hover:text-white">
+              <Link
+                href="/gacha"
+                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+              >
                 Gacha
               </Link>
-              <Link href="/inventory" className="transition hover:text-white">
+              <Link
+                href="/inventory"
+                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+              >
                 Inventaris
               </Link>
-              <Link href="/missions" className="transition hover:text-white">
+              <Link
+                href="/missions"
+                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+              >
                 Misi
               </Link>
-              <Link href="/leaderboard" className="transition hover:text-white">
+              <Link
+                href="/leaderboard"
+                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+              >
                 Peringkat
               </Link>
-              <Link href="/history" className="transition hover:text-white">
+              <Link
+                href="/history"
+                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+              >
                 Riwayat
               </Link>
-              <Link href="/privacy" className="transition hover:text-white">
+              <Link
+                href="/privacy"
+                className="inline-flex min-h-[36px] items-center px-1 transition hover:text-white"
+              >
                 Kebijakan Privasi
               </Link>
             </nav>

@@ -29,7 +29,7 @@ async function HistoryContent({
 }) {
   const session = await getServerSession();
   if (!session?.user?.id) {
-    redirect("/login");
+    redirect("/login?from=history");
   }
 
   const sp = await searchParams;
@@ -180,10 +180,17 @@ async function HistoryContent({
         </div>
 
         {dbOffline ? (
-          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-            Database belum dapat dihubungi. Pastikan{" "}
-            <code className="font-mono">DATABASE_URL</code> valid dan skema
-            sudah didorong.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+            <p>
+              Koneksi ke server sedang sibuk. Silakan muat ulang halaman
+              beberapa saat lagi untuk melihat riwayat pull Anda.
+            </p>
+            <a
+              href="/history"
+              className="inline-flex min-h-[38px] items-center rounded-lg border border-amber-300/40 bg-amber-500/20 px-3.5 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/30"
+            >
+              Muat Ulang
+            </a>
           </div>
         ) : (
           <PullHistoryList
