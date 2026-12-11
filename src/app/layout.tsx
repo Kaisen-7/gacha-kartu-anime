@@ -51,6 +51,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/inventory" className="transition hover:text-white">
                 Inventaris
               </Link>
+              <Link href="/missions" className="transition hover:text-white">
+                Misi
+              </Link>
+              <Link href="/leaderboard" className="transition hover:text-white">
+                Peringkat
+              </Link>
               <Link href="/history" className="transition hover:text-white">
                 Riwayat
               </Link>

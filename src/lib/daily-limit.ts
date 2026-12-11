@@ -216,3 +216,50 @@ export function applyDuplicateConversion(
     nextDupePoints,
   };
 }
+
+export interface WibResetCountdown {
+  totalMs: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  formatted: string;
+  isUrgent: boolean;
+}
+
+const URGENT_RESET_WINDOW_MS = 3 * 60 * 60 * 1000;
+
+/**
+ * Returns the UTC timestamp (ms) of the next 00:00 WIB (Asia/Jakarta, UTC+7) reset.
+ */
+export function getNextWibMidnightUtcMs(now: Date = new Date()): number {
+  const wibEpochMs = now.getTime() + WIB_OFFSET_MS;
+  const nextWibMidnightMs = (Math.floor(wibEpochMs / DAY_MS) + 1) * DAY_MS;
+  return nextWibMidnightMs - WIB_OFFSET_MS;
+}
+
+/**
+ * Computes remaining time until the next 00:00 WIB reset and whether < 3 hours remain.
+ */
+export function getWibResetCountdown(
+  now: Date = new Date()
+): WibResetCountdown {
+  const nextResetUtcMs = getNextWibMidnightUtcMs(now);
+  const totalMs = Math.max(0, nextResetUtcMs - now.getTime());
+  const totalSeconds = Math.floor(totalMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const formatted = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  const isUrgent = totalMs > 0 && totalMs <= URGENT_RESET_WINDOW_MS;
+
+  return {
+    totalMs,
+    hours,
+    minutes,
+    seconds,
+    formatted,
+    isUrgent,
+  };
+}

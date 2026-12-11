@@ -12,6 +12,10 @@ import {
   Ticket,
 } from "lucide-react";
 import { getServerSession } from "@/lib/auth";
+import {
+  buildActiveBannerWhere,
+  formatBannerRemainingTime,
+} from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import {
   DAILY_PULL_LIMIT,
@@ -32,20 +36,24 @@ async function HomeContent() {
     id: string;
     title: string;
     imageUrl: string;
+    endDateIso: string | null;
+    remainingLabel: string | null;
     rateUpNames: string[];
   }> = [];
   let seriesNames: string[] = [];
-  let totalCardsCount = 40;
+  let totalCardsCount = 120;
+  const now = new Date();
 
   try {
     const [banners, cardCount, distinctSeries, user] = await Promise.all([
       prisma.banner.findMany({
-        where: { isActive: true },
-        orderBy: { startDate: "asc" },
+        where: buildActiveBannerWhere(now),
+        orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
         select: {
           id: true,
           title: true,
           imageUrl: true,
+          endDate: true,
           cards: {
             where: { isRateUp: true },
             select: {
@@ -79,12 +87,19 @@ async function HomeContent() {
         : Promise.resolve(null),
     ]);
 
-    activeBanners = banners.map((b) => ({
-      id: b.id,
-      title: b.title,
-      imageUrl: b.imageUrl,
-      rateUpNames: b.cards.map((bc) => bc.card.name),
-    }));
+    activeBanners = banners.map((b) => {
+      const endDateIso = b.endDate ? b.endDate.toISOString() : null;
+      return {
+        id: b.id,
+        title: b.title,
+        imageUrl: b.imageUrl,
+        endDateIso,
+        remainingLabel: endDateIso
+          ? formatBannerRemainingTime(endDateIso, now)
+          : null,
+        rateUpNames: b.cards.map((bc) => bc.card.name),
+      };
+    });
     seriesNames = distinctSeries
       .map((s) => s.series)
       .sort((a, b) => a.localeCompare(b, "id-ID"));
@@ -206,11 +221,21 @@ async function HomeContent() {
           </div>
 
           <div className="rounded-3xl border border-white/10 bg-slate-900/80 p-6 shadow-2xl backdrop-blur">
-            <p className="text-xs font-bold uppercase tracking-wider text-rose-300">
-              {activeBanners.length > 0
-                ? `${activeBanners.length} Banner Aktif Sekarang`
-                : "Pratinjau Banner"}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-rose-300">
+                {activeBanners.length > 0
+                  ? `${activeBanners.length} Banner Aktif Sekarang`
+                  : "Pratinjau Banner"}
+              </p>
+              {featuredBanner?.endDateIso && (
+                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                  EVENT TERBATAS
+                  {featuredBanner.remainingLabel
+                    ? ` · ${featuredBanner.remainingLabel}`
+                    : ""}
+                </span>
+              )}
+            </div>
             <h2 className="mt-1 text-xl font-bold text-white">
               {featuredBanner?.title ?? "Beyond Journey's End — Frieren Rate Up"}
             </h2>
@@ -282,7 +307,7 @@ async function HomeContent() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
               {activeBanners.map((banner) => (
                 <div
                   key={banner.id}
@@ -293,9 +318,17 @@ async function HomeContent() {
                       src={banner.imageUrl}
                       alt={banner.title}
                       fill
-                      sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 220px"
+                      sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 240px"
                       className="object-cover object-top"
                     />
+                    {banner.endDateIso && (
+                      <div className="absolute left-2.5 top-2.5 z-10 rounded-full border border-amber-300/50 bg-slate-950/85 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 backdrop-blur-sm">
+                        EVENT TERBATAS
+                        {banner.remainingLabel
+                          ? ` · ${banner.remainingLabel}`
+                          : ""}
+                      </div>
+                    )}
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/90 to-transparent" />
                   </div>
                   <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">

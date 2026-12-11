@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { getServerSession } from "@/lib/auth";
+import { buildActiveBannerWhere } from "@/lib/banner-schedule";
 import { computeDailyLimitState, type DailyLimitSnapshot } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +16,7 @@ const FALLBACK_BANNERS: BannerItem[] = [
     id: "banner-beyond-journeys-end",
     title: "Beyond Journey's End — Frieren Rate Up",
     imageUrl: "/cards/banner-frieren.jpg",
+    endDateIso: null,
     cards: [
       {
         id: "card-frieren-ur",
@@ -52,11 +54,12 @@ async function GachaContent() {
   let bannersData: BannerItem[] = FALLBACK_BANNERS;
   const pityByBanner: Record<string, BannerPityState> = {};
 
+  const now = new Date();
   try {
     const [activeBanners, user, pities] = await Promise.all([
       prisma.banner.findMany({
-        where: { isActive: true },
-        orderBy: { startDate: "asc" },
+        where: buildActiveBannerWhere(now),
+        orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
         include: {
           cards: {
             include: { card: true },
@@ -96,6 +99,7 @@ async function GachaContent() {
         id: b.id,
         title: b.title,
         imageUrl: b.imageUrl,
+        endDateIso: b.endDate ? b.endDate.toISOString() : null,
         cards: b.cards.map((bc) => ({
           id: bc.card.id,
           name: bc.card.name,

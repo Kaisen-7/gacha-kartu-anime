@@ -10,6 +10,7 @@ type SeedCard = {
   imageUrl: string;
   description: string;
   isLimited: boolean;
+  exclusiveToBannerId?: string;
 };
 
 type SeedBanner = {
@@ -18,6 +19,7 @@ type SeedBanner = {
   imageUrl: string;
   isActive: boolean;
   startDate: Date;
+  endDate?: Date | null;
   rateUpCardIds: string[];
 };
 
@@ -60,12 +62,31 @@ const SEED_BANNERS: SeedBanner[] = [
     imageUrl: "/cards/banner-unbound-heroes.jpg",
     isActive: true,
     startDate: new Date("2026-05-01T00:00:00.000Z"),
+    endDate: null,
     rateUpCardIds: [
       "card-ichigo-ur",
       "card-saitama-ur",
       "card-gon-ur",
       "card-asta-ur",
     ],
+  },
+  {
+    id: "banner-event-alchemy-heroes",
+    title: "Event: Heroic Alchemy — Deku & Edward Elric Rate Up",
+    imageUrl: "/cards/banner-event-alchemy-heroes.jpg",
+    isActive: true,
+    startDate: new Date("2026-12-01T00:00:00.000Z"),
+    endDate: new Date("2026-12-25T16:59:59.000Z"),
+    rateUpCardIds: ["card-deku-ur", "card-edward-ur"],
+  },
+  {
+    id: "banner-event-kinetic-rush",
+    title: "Event: Kinetic Rush — Shoyo Hinata & Mob Rate Up",
+    imageUrl: "/cards/banner-event-kinetic-rush.jpg",
+    isActive: true,
+    startDate: new Date("2026-12-10T00:00:00.000Z"),
+    endDate: new Date("2027-01-10T16:59:59.000Z"),
+    rateUpCardIds: ["card-shoyo-ur", "card-mob-ur"],
   },
 ];
 
@@ -920,6 +941,387 @@ const SEED_CARDS: SeedCard[] = [
     description: "Penyihir Kelas Satu yang berbahaya dengan sihir Reelseiden.",
     isLimited: false,
   },
+
+  // === EKSPANSI v4 (+36 Kartu, 7 Seri Baru + 5 Seri Lama) ===
+  // My Hero Academia (5)
+  {
+    id: "card-deku-ur",
+    name: "Izuku Midoriya",
+    series: "My Hero Academia",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/deku-ur.jpg",
+    description:
+      "Pewaris One For All ke-9 yang berjuang menjadi simbol perdamaian baru.",
+    isLimited: true,
+    exclusiveToBannerId: "banner-event-alchemy-heroes",
+  },
+  {
+    id: "card-bakugo-ssr",
+    name: "Katsuki Bakugo",
+    series: "My Hero Academia",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/bakugo-ssr.jpg",
+    description:
+      "Pahlawan peledak bertekad baja dengan Quirk Explosion berdaya hancur tinggi.",
+    isLimited: false,
+  },
+  {
+    id: "card-todoroki-sr",
+    name: "Shoto Todoroki",
+    series: "My Hero Academia",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/todoroki-sr.jpg",
+    description:
+      "Pengguna Quirk Half-Cold Half-Hot yang memadukan es dan api secara seimbang.",
+    isLimited: false,
+  },
+  {
+    id: "card-uraraka-sr",
+    name: "Ochaco Uraraka",
+    series: "My Hero Academia",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/uraraka-sr.jpg",
+    description:
+      "Pahlawan Uravity dengan kekuatan Zero Gravity yang lincah dan penuh semangat.",
+    isLimited: false,
+  },
+  {
+    id: "card-allmight-r",
+    name: "All Might",
+    series: "My Hero Academia",
+    rarity: Rarity.R,
+    imageUrl: "/cards/allmight-r.jpg",
+    description:
+      "Simbol Perdamaian legendaris pemilik senyum gagah dan pukulan Detroit Smash.",
+    isLimited: false,
+  },
+
+  // Fullmetal Alchemist: Brotherhood (5)
+  {
+    id: "card-edward-ur",
+    name: "Edward Elric",
+    series: "Fullmetal Alchemist: Brotherhood",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/edward-ur.jpg",
+    description:
+      "Fullmetal Alchemist jenius yang bertarung demi mengembalikan tubuh adiknya.",
+    isLimited: true,
+    exclusiveToBannerId: "banner-event-alchemy-heroes",
+  },
+  {
+    id: "card-mustang-ssr",
+    name: "Roy Mustang",
+    series: "Fullmetal Alchemist: Brotherhood",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/mustang-ssr.jpg",
+    description:
+      "Flame Alchemist komandan Amestris dengan sarung tangan percikan api presisi.",
+    isLimited: false,
+  },
+  {
+    id: "card-alphonse-sr",
+    name: "Alphonse Elric",
+    series: "Fullmetal Alchemist: Brotherhood",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/alphonse-sr.jpg",
+    description:
+      "Alkemis berjiwa lembut yang terikat pada zirah baja pelindung yang tangguh.",
+    isLimited: false,
+  },
+  {
+    id: "card-hawkeye-sr",
+    name: "Riza Hawkeye",
+    series: "Fullmetal Alchemist: Brotherhood",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/hawkeye-sr.jpg",
+    description:
+      "Penembak jitu berjuluk Hawk's Eye sekaligus tangan kanan paling tepercaya Mustang.",
+    isLimited: false,
+  },
+  {
+    id: "card-winry-r",
+    name: "Winry Rockbell",
+    series: "Fullmetal Alchemist: Brotherhood",
+    rarity: Rarity.R,
+    imageUrl: "/cards/winry-r.jpg",
+    description:
+      "Mekanik automail andal dari Resembool yang selalu merawat perlengkapan Edward.",
+    isLimited: false,
+  },
+
+  // Haikyuu!! (5)
+  {
+    id: "card-shoyo-ur",
+    name: "Shoyo Hinata",
+    series: "Haikyuu!!",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/shoyo-ur.jpg",
+    description:
+      "Decoy Terkuat Karasuno dengan lompatan eksplosif dan semangat pantang menyerah.",
+    isLimited: true,
+    exclusiveToBannerId: "banner-event-kinetic-rush",
+  },
+  {
+    id: "card-kageyama-ssr",
+    name: "Tobio Kageyama",
+    series: "Haikyuu!!",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/kageyama-ssr.jpg",
+    description:
+      "Setter jenius Karasuno dengan umpan cepat milimeter yang sulit dibaca lawan.",
+    isLimited: false,
+  },
+  {
+    id: "card-tsukishima-sr",
+    name: "Kei Tsukishima",
+    series: "Haikyuu!!",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/tsukishima-sr.jpg",
+    description:
+      "Middle blocker berkepala dingin yang memimpin tembok pertahanan Karasuno.",
+    isLimited: false,
+  },
+  {
+    id: "card-nishinoya-sr",
+    name: "Yu Nishinoya",
+    series: "Haikyuu!!",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/nishinoya-sr.jpg",
+    description:
+      "Dewa Penjaga Karasuno dengan refleks libero luar biasa di garis belakang.",
+    isLimited: false,
+  },
+  {
+    id: "card-kenma-r",
+    name: "Kenma Kozume",
+    series: "Haikyuu!!",
+    rarity: Rarity.R,
+    imageUrl: "/cards/kenma-r.jpg",
+    description:
+      "Otak dan setter tenang Nekoma yang membaca alur pertandingan layaknya gim.",
+    isLimited: false,
+  },
+
+  // Mob Psycho 100 (4)
+  {
+    id: "card-mob-ur",
+    name: "Shigeo \"Mob\" Kageyama",
+    series: "Mob Psycho 100",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/mob-ur.jpg",
+    description:
+      "Esper berhati polos dengan kekuatan psikokinesis luar biasa saat emosi mencapai 100%.",
+    isLimited: true,
+    exclusiveToBannerId: "banner-event-kinetic-rush",
+  },
+  {
+    id: "card-reigen-ssr",
+    name: "Arataka Reigen",
+    series: "Mob Psycho 100",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/reigen-ssr.jpg",
+    description:
+      "Mentor karismatik Spirits and Such yang mematahkan kesombongan dengan kata-kata tajam.",
+    isLimited: false,
+  },
+  {
+    id: "card-teruki-sr",
+    name: "Teruki Hanazawa",
+    series: "Mob Psycho 100",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/teruki-sr.jpg",
+    description:
+      "Esper serbabisa yang menguasai beragam teknik bertarung psikis secara kreatif.",
+    isLimited: false,
+  },
+  {
+    id: "card-ritsu-r",
+    name: "Ritsu Kageyama",
+    series: "Mob Psycho 100",
+    rarity: Rarity.R,
+    imageUrl: "/cards/ritsu-r.jpg",
+    description:
+      "Adik Mob yang membangkitkan kekuatan psikokinesis dan selalu melindungi kakaknya.",
+    isLimited: false,
+  },
+
+  // Blue Lock (4)
+  {
+    id: "card-isagi-ssr",
+    name: "Yoichi Isagi",
+    series: "Blue Lock",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/isagi-ssr.jpg",
+    description:
+      "Striker bervisi spasial tajam yang terus berevolusi melampaui batas lapangan.",
+    isLimited: false,
+  },
+  {
+    id: "card-bachira-sr",
+    name: "Meguru Bachira",
+    series: "Blue Lock",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/bachira-sr.jpg",
+    description:
+      "Pemain dengan teknik dribel liar yang mengikuti insting monster di dalam dirinya.",
+    isLimited: false,
+  },
+  {
+    id: "card-rin-sr",
+    name: "Rin Itoshi",
+    series: "Blue Lock",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/rin-sr.jpg",
+    description:
+      "Penyerang dingin peringkat atas Blue Lock dengan akurasi tendangan mematikan.",
+    isLimited: false,
+  },
+  {
+    id: "card-nagi-r",
+    name: "Seishiro Nagi",
+    series: "Blue Lock",
+    rarity: Rarity.R,
+    imageUrl: "/cards/nagi-r.jpg",
+    description:
+      "Bakat alami pengendali bola sempurna dengan sentuhan pertama yang memukau.",
+    isLimited: false,
+  },
+
+  // Kaiju No. 8 (4)
+  {
+    id: "card-kafka-ssr",
+    name: "Kafka Hibino",
+    series: "Kaiju No. 8",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/kafka-ssr.jpg",
+    description:
+      "Anggota Pasukan Pertahanan yang bertarung menggunakan kekuatan Kaiju No. 8.",
+    isLimited: false,
+  },
+  {
+    id: "card-mina-sr",
+    name: "Mina Ashiro",
+    series: "Kaiju No. 8",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/mina-sr.jpg",
+    description:
+      "Kapten Divisi Ketiga yang menumbangkan kaiju raksasa dengan meriam berat.",
+    isLimited: false,
+  },
+  {
+    id: "card-kikoru-sr",
+    name: "Kikoru Shinomiya",
+    series: "Kaiju No. 8",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/kikoru-sr.jpg",
+    description:
+      "Rekrutan jenius bersenjatakan kapak raksasa yang mewarisi bakat keluarga elit.",
+    isLimited: false,
+  },
+  {
+    id: "card-reno-r",
+    name: "Reno Ichikawa",
+    series: "Kaiju No. 8",
+    rarity: Rarity.R,
+    imageUrl: "/cards/reno-r.jpg",
+    description:
+      "Rekan seperjuangan Kafka yang cekatan dengan senjata pembeku di medan tempur.",
+    isLimited: false,
+  },
+
+  // Bocchi the Rock! (4)
+  {
+    id: "card-bocchi-ssr",
+    name: "Hitori \"Bocchi\" Gotoh",
+    series: "Bocchi the Rock!",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/bocchi-ssr.jpg",
+    description:
+      "Gitaris utama Kessoku Band yang pemalu namun memukau saat memainkan gitarnya.",
+    isLimited: false,
+  },
+  {
+    id: "card-nijika-sr",
+    name: "Nijika Ijichi",
+    series: "Bocchi the Rock!",
+    rarity: Rarity.SR,
+    imageUrl: "/cards/nijika-sr.jpg",
+    description:
+      "Drummer penuh energi dan penggerak utama impian Kessoku Band di Starry.",
+    isLimited: false,
+  },
+  {
+    id: "card-ryo-r",
+    name: "Ryo Yamada",
+    series: "Bocchi the Rock!",
+    rarity: Rarity.R,
+    imageUrl: "/cards/ryo-r.jpg",
+    description:
+      "Bassis nyentrik pencipta lagu Kessoku Band dengan selera musik mendalam.",
+    isLimited: false,
+  },
+  {
+    id: "card-kita-r",
+    name: "Ikuyo Kita",
+    series: "Bocchi the Rock!",
+    rarity: Rarity.R,
+    imageUrl: "/cards/kita-r.jpg",
+    description:
+      "Vokalis dan gitaris ceria yang membawa aura positif ke seluruh panggung.",
+    isLimited: false,
+  },
+
+  // Tambahan Seri Lama (5)
+  {
+    id: "card-geto-ssr",
+    name: "Suguru Geto",
+    series: "Jujutsu Kaisen",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/geto-ssr.jpg",
+    description:
+      "Pengguna teknik Curse Manipulation yang mengendalikan ribuan roh terkutuk.",
+    isLimited: false,
+  },
+  {
+    id: "card-flamme-r",
+    name: "Flamme",
+    series: "Frieren: Beyond Journey's End",
+    rarity: Rarity.R,
+    imageUrl: "/cards/flamme-r.jpg",
+    description:
+      "Penyihir manusia agung sekaligus guru yang membimbing jalan hidup Frieren.",
+    isLimited: false,
+  },
+  {
+    id: "card-kishibe-r",
+    name: "Kishibe",
+    series: "Chainsaw Man",
+    rarity: Rarity.R,
+    imageUrl: "/cards/kishibe-r.jpg",
+    description:
+      "Kapten Pemburu Iblis Divisi Khusus 4 dengan pengalaman tempur tak tertandingi.",
+    isLimited: false,
+  },
+  {
+    id: "card-damian-r",
+    name: "Damian Desmond",
+    series: "Spy x Family",
+    rarity: Rarity.R,
+    imageUrl: "/cards/damian-r.jpg",
+    description:
+      "Murid ambisius Akademi Eden yang berusaha meraih gelar Imperial Scholar.",
+    isLimited: false,
+  },
+  {
+    id: "card-baek-r",
+    name: "Baek Yoonho",
+    series: "Solo Leveling",
+    rarity: Rarity.R,
+    imageUrl: "/cards/baek-r.jpg",
+    description:
+      "Master Guild White Tiger peringkat-S dengan kemampuan transformasi buas.",
+    isLimited: false,
+  },
 ];
 
 async function main() {
@@ -931,6 +1333,7 @@ async function main() {
         imageUrl: bannerData.imageUrl,
         isActive: bannerData.isActive,
         startDate: bannerData.startDate,
+        endDate: bannerData.endDate ?? null,
       },
       create: {
         id: bannerData.id,
@@ -938,22 +1341,25 @@ async function main() {
         imageUrl: bannerData.imageUrl,
         isActive: bannerData.isActive,
         startDate: bannerData.startDate,
+        endDate: bannerData.endDate ?? null,
       },
     });
   }
 
   for (const cardData of SEED_CARDS) {
+    const { exclusiveToBannerId: _exclusive, ...cardPayload } = cardData;
+    void _exclusive;
     await prisma.card.upsert({
-      where: { id: cardData.id },
+      where: { id: cardPayload.id },
       update: {
-        name: cardData.name,
-        series: cardData.series,
-        rarity: cardData.rarity,
-        imageUrl: cardData.imageUrl,
-        description: cardData.description,
-        isLimited: cardData.isLimited,
+        name: cardPayload.name,
+        series: cardPayload.series,
+        rarity: cardPayload.rarity,
+        imageUrl: cardPayload.imageUrl,
+        description: cardPayload.description,
+        isLimited: cardPayload.isLimited,
       },
-      create: cardData,
+      create: cardPayload,
     });
   }
 
@@ -961,6 +1367,12 @@ async function main() {
   for (const bannerData of SEED_BANNERS) {
     const rateUpSet = new Set(bannerData.rateUpCardIds);
     for (const cardData of SEED_CARDS) {
+      if (
+        cardData.exclusiveToBannerId &&
+        cardData.exclusiveToBannerId !== bannerData.id
+      ) {
+        continue;
+      }
       const isRateUp = rateUpSet.has(cardData.id);
       await prisma.bannerCard.upsert({
         where: {
@@ -983,7 +1395,7 @@ async function main() {
   }
 
   console.log(
-    `Seed v3 selesai: ${SEED_BANNERS.length} banner aktif, ${SEED_CARDS.length} kartu, dan ${bannerCardCount} relasi BannerCard.`
+    `Seed v4 selesai: ${SEED_BANNERS.length} banner aktif, ${SEED_CARDS.length} kartu, dan ${bannerCardCount} relasi BannerCard.`
   );
 }
 

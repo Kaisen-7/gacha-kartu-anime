@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import type { ProfileShowcaseSettings } from "@/actions/profile";
 import { getServerSession } from "@/lib/auth";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
@@ -29,7 +30,13 @@ async function InventoryContent() {
   let items: InventoryItem[] = [];
   let catalog: CatalogCard[] = [];
   let ownedQuantities: Record<string, number> = {};
-  let totalCatalogCards = 40;
+  let totalCatalogCards = 120;
+  let profileSettings: ProfileShowcaseSettings = {
+    userId,
+    isProfilePublic: false,
+    showcaseCardIds: [],
+    profileBio: null,
+  };
   let dbOffline = false;
 
   try {
@@ -37,6 +44,7 @@ async function InventoryContent() {
       prisma.user.findUnique({
         where: { id: userId },
         select: {
+          id: true,
           name: true,
           email: true,
           dailyPullDate: true,
@@ -46,6 +54,9 @@ async function InventoryContent() {
           currentStreak: true,
           longestStreak: true,
           lastStreakDate: true,
+          isProfilePublic: true,
+          showcaseCardIds: true,
+          profileBio: true,
         },
       }),
       prisma.userCard.findMany({
@@ -99,6 +110,13 @@ async function InventoryContent() {
         bonusPulls: limit.bonusPulls,
         currentStreak: limit.currentStreak,
       };
+
+      profileSettings = {
+        userId: user.id,
+        isProfilePublic: user.isProfilePublic,
+        showcaseCardIds: user.showcaseCardIds,
+        profileBio: user.profileBio,
+      };
     }
 
     ownedQuantities = Object.fromEntries(
@@ -149,6 +167,7 @@ async function InventoryContent() {
             catalog={catalog}
             ownedQuantities={ownedQuantities}
             totalCatalogCards={totalCatalogCards}
+            profileSettings={profileSettings}
           />
         )}
       </main>

@@ -2,18 +2,35 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpDown,
   BookOpen,
+  Check,
   ChevronDown,
+  Copy,
+  ExternalLink,
   Filter,
+  Globe,
   Layers,
+  Lock,
+  Pin,
   Repeat2,
+  Save,
   Sparkles,
+  X,
 } from "lucide-react";
+import {
+  updateProfileShowcase,
+  type ProfileShowcaseSettings,
+} from "@/actions/profile";
 import type { RarityValue } from "@/lib/gacha-rates";
+import { soundManager } from "@/lib/sound";
 import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
 import { HoloCard } from "./HoloCard";
+
+const MAX_SHOWCASE_CARDS = 6;
+const MAX_PROFILE_BIO_LENGTH = 160;
 
 export interface InventoryItem {
   id: string;
@@ -43,6 +60,7 @@ interface InventoryGridProps {
   catalog: CatalogCard[];
   ownedQuantities: Record<string, number>;
   totalCatalogCards: number;
+  profileSettings?: ProfileShowcaseSettings;
 }
 
 type InventoryViewMode = "owned" | "catalog";
@@ -68,7 +86,9 @@ export function InventoryGrid({
   catalog,
   ownedQuantities,
   totalCatalogCards,
+  profileSettings,
 }: InventoryGridProps) {
+  const router = useRouter();
   const [viewOverride, setViewOverride] = useState<{
     base: InventoryItem[];
     value: InventoryViewMode;
@@ -86,6 +106,135 @@ export function InventoryGrid({
     value: SortOption;
   }>({ base: items, value: "rarity" });
   const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
+
+  const [showcaseOverride, setShowcaseOverride] = useState<{
+    base: ProfileShowcaseSettings | undefined;
+    isPublic: boolean;
+    cardIds: string[];
+    bio: string;
+  }>({
+    base: profileSettings,
+    isPublic: profileSettings?.isProfilePublic ?? false,
+    cardIds: profileSettings?.showcaseCardIds ?? [],
+    bio: profileSettings?.profileBio ?? "",
+  });
+  const [isSavingShowcase, setIsSavingShowcase] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [showcaseFeedback, setShowcaseFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const draftIsPublic =
+    showcaseOverride.base === profileSettings
+      ? showcaseOverride.isPublic
+      : (profileSettings?.isProfilePublic ?? false);
+  const draftShowcaseIds =
+    showcaseOverride.base === profileSettings
+      ? showcaseOverride.cardIds
+      : (profileSettings?.showcaseCardIds ?? []);
+  const draftBio =
+    showcaseOverride.base === profileSettings
+      ? showcaseOverride.bio
+      : (profileSettings?.profileBio ?? "");
+
+  function updateDraftShowcase(patch: {
+    isPublic?: boolean;
+    cardIds?: string[];
+    bio?: string;
+  }) {
+    setShowcaseOverride({
+      base: profileSettings,
+      isPublic: patch.isPublic ?? draftIsPublic,
+      cardIds: patch.cardIds ?? draftShowcaseIds,
+      bio: patch.bio ?? draftBio,
+    });
+  }
+
+  function togglePinCard(cardId: string) {
+    soundManager.playClick();
+    setShowcaseFeedback(null);
+    if (draftShowcaseIds.includes(cardId)) {
+      updateDraftShowcase({
+        cardIds: draftShowcaseIds.filter((id) => id !== cardId),
+      });
+      return;
+    }
+    if (draftShowcaseIds.length >= MAX_SHOWCASE_CARDS) {
+      soundManager.playError();
+      setShowcaseFeedback({
+        type: "error",
+        text: `Maksimal ${MAX_SHOWCASE_CARDS} kartu dapat dipasang di showcase.`,
+      });
+      return;
+    }
+    updateDraftShowcase({
+      cardIds: [...draftShowcaseIds, cardId],
+    });
+  }
+
+  async function handleSaveShowcase() {
+    if (!profileSettings || isSavingShowcase) return;
+    setShowcaseFeedback(null);
+    setIsSavingShowcase(true);
+    soundManager.playClick();
+    try {
+      const res = await updateProfileShowcase({
+        isProfilePublic: draftIsPublic,
+        showcaseCardIds: draftShowcaseIds,
+        profileBio: draftBio,
+      });
+      if (!res.ok) {
+        soundManager.playError();
+        setShowcaseFeedback({ type: "error", text: res.error });
+        return;
+      }
+      updateDraftShowcase({
+        isPublic: res.settings.isProfilePublic,
+        cardIds: res.settings.showcaseCardIds,
+        bio: res.settings.profileBio ?? "",
+      });
+      setShowcaseFeedback({
+        type: "success",
+        text: res.settings.isProfilePublic
+          ? "Pengaturan showcase disimpan & Profil Publik aktif!"
+          : "Pengaturan showcase disimpan (mode Privat).",
+      });
+      router.refresh();
+    } catch {
+      soundManager.playError();
+      setShowcaseFeedback({
+        type: "error",
+        text: "Gagal menyimpan pengaturan profil publik.",
+      });
+    } finally {
+      setIsSavingShowcase(false);
+    }
+  }
+
+  async function handleCopyProfileLink() {
+    if (!profileSettings || typeof window === "undefined") return;
+    soundManager.playClick();
+    const url = `${window.location.origin}/profile/${profileSettings.userId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setShowcaseFeedback({
+        type: "error",
+        text: `Salin tautan secara manual: /profile/${profileSettings.userId}`,
+      });
+    }
+  }
+
+  const itemByCardId = useMemo(() => {
+    const map = new Map<string, InventoryItem>();
+    for (const item of items) {
+      map.set(item.cardId, item);
+    }
+    return map;
+  }, [items]);
 
   const view = viewOverride.base === items ? viewOverride.value : "owned";
   const rarityFilter =
@@ -326,6 +475,166 @@ export function InventoryGrid({
         </details>
       )}
 
+      {/* Collapsible Public Profile & Showcase Settings */}
+      {profileSettings && (
+        <details className="group rounded-2xl border border-white/10 bg-slate-900/75">
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-bold text-slate-200 hover:bg-white/5 sm:text-sm">
+            <span className="flex items-center gap-2">
+              {draftIsPublic ? (
+                <Globe className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <Lock className="h-4 w-4 text-amber-300" />
+              )}
+              <span>
+                Profil Publik &amp; Showcase ({draftShowcaseIds.length}/
+                {MAX_SHOWCASE_CARDS} kartu)
+              </span>
+            </span>
+            <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
+          </summary>
+
+          <div className="space-y-4 border-t border-white/10 p-4 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draftIsPublic}
+                  onClick={() => {
+                    soundManager.playClick();
+                    updateDraftShowcase({ isPublic: !draftIsPublic });
+                  }}
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                    draftIsPublic
+                      ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+                      : "border-white/15 bg-slate-950/70 text-slate-300 hover:bg-white/10"
+                  }`}
+                >
+                  {draftIsPublic ? (
+                    <>
+                      <Globe className="h-4 w-4 text-emerald-400" />
+                      Profil Publik: Aktif
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-4 w-4 text-amber-300" />
+                      Profil Publik: Privat
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleCopyProfileLink}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      Tautan Disalin
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-sky-300" />
+                      Salin Tautan Profil
+                    </>
+                  )}
+                </button>
+
+                <Link
+                  href={`/profile/${profileSettings.userId}`}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-white/10"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  Buka Showcase
+                </Link>
+              </div>
+
+              <button
+                type="button"
+                disabled={isSavingShowcase}
+                onClick={handleSaveShowcase}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-4 py-2 text-xs font-extrabold text-white shadow transition hover:brightness-110 disabled:opacity-60"
+              >
+                <Save className="h-3.5 w-3.5" />
+                {isSavingShowcase ? "Menyimpan..." : "Simpan Showcase"}
+              </button>
+            </div>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-slate-300">
+                Bio Singkat Kolektor ({draftBio.length}/{MAX_PROFILE_BIO_LENGTH})
+              </span>
+              <input
+                type="text"
+                maxLength={MAX_PROFILE_BIO_LENGTH}
+                value={draftBio}
+                onChange={(e) => updateDraftShowcase({ bio: e.target.value })}
+                placeholder="Tulis bio singkat kolektor (opsional, maks 160 karakter)..."
+                className="min-h-[40px] w-full rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2 text-xs text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none sm:text-sm"
+              />
+            </label>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-slate-300">
+                Kartu Terpasang di Showcase (klik ikon Pin pada kartu di tab
+                Koleksiku):
+              </p>
+              {draftShowcaseIds.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-white/15 bg-slate-950/50 px-3 py-2.5 text-xs text-slate-400">
+                  Belum ada kartu terpasang. Pilih hingga {MAX_SHOWCASE_CARDS}{" "}
+                  kartu milik Anda dari daftar di bawah.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {draftShowcaseIds.map((cardId, idx) => {
+                    const card = itemByCardId.get(cardId);
+                    if (!card) return null;
+                    return (
+                      <div
+                        key={cardId}
+                        className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-100"
+                      >
+                        <span className="font-mono text-[10px] font-bold text-amber-300">
+                          #{idx + 1}
+                        </span>
+                        <span className="font-semibold text-white">
+                          {card.name}
+                        </span>
+                        <span className="text-[10px] text-amber-300">
+                          ({card.rarity})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => togglePinCard(cardId)}
+                          aria-label={`Lepas ${card.name} dari showcase`}
+                          className="rounded p-0.5 text-slate-300 hover:bg-white/10 hover:text-white"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {showcaseFeedback && (
+              <div
+                role="status"
+                className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                  showcaseFeedback.type === "success"
+                    ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                    : "border-rose-400/40 bg-rose-500/10 text-rose-200"
+                }`}
+              >
+                {showcaseFeedback.text}
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+
       {items.length === 0 && view === "owned" ? (
         <div className="mx-auto flex max-w-lg flex-col items-center rounded-3xl border border-white/10 bg-slate-900/70 p-10 text-center shadow-xl">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800 text-slate-400">
@@ -455,29 +764,54 @@ export function InventoryGrid({
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5">
-              {filteredItems.map((item) => (
-                <HoloCard
-                  key={item.id}
-                  name={item.name}
-                  series={item.series}
-                  rarity={item.rarity}
-                  imageUrl={item.imageUrl}
-                  description={item.description}
-                  quantity={item.quantity}
-                  variant="grid"
-                  interactive={false}
-                  onSelect={() =>
-                    setPreviewCard({
-                      name: item.name,
-                      series: item.series,
-                      rarity: item.rarity,
-                      imageUrl: item.imageUrl,
-                      description: item.description,
-                      quantity: item.quantity,
-                    })
-                  }
-                />
-              ))}
+              {filteredItems.map((item) => {
+                const isPinned = draftShowcaseIds.includes(item.cardId);
+                return (
+                  <div key={item.id} className="flex flex-col gap-1.5">
+                    <HoloCard
+                      name={item.name}
+                      series={item.series}
+                      rarity={item.rarity}
+                      imageUrl={item.imageUrl}
+                      description={item.description}
+                      quantity={item.quantity}
+                      variant="grid"
+                      interactive={false}
+                      onSelect={() =>
+                        setPreviewCard({
+                          name: item.name,
+                          series: item.series,
+                          rarity: item.rarity,
+                          imageUrl: item.imageUrl,
+                          description: item.description,
+                          quantity: item.quantity,
+                        })
+                      }
+                    />
+                    {profileSettings && (
+                      <button
+                        type="button"
+                        onClick={() => togglePinCard(item.cardId)}
+                        aria-label={
+                          isPinned
+                            ? `Lepas ${item.name} dari showcase`
+                            : `Pasang ${item.name} ke showcase`
+                        }
+                        className={`inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition ${
+                          isPinned
+                            ? "border-amber-300/60 bg-amber-400/20 text-amber-200 hover:bg-amber-400/30"
+                            : "border-white/10 bg-slate-900/80 text-slate-300 hover:bg-slate-800 hover:text-white"
+                        }`}
+                      >
+                        <Pin className="h-3 w-3" />
+                        <span>
+                          {isPinned ? "Terpasang di Showcase" : "Pin ke Showcase"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </>

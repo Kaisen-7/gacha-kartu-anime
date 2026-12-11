@@ -11,12 +11,15 @@ import {
   LogIn,
   LogOut,
   Sparkles,
+  Target,
   Ticket,
+  Trophy,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { soundManager } from "@/lib/sound";
+import { BgmController } from "@/components/ui/BgmController";
 
 export interface NavbarUserSummary {
   name?: string | null;
@@ -54,11 +57,14 @@ export function Navbar({ user }: NavbarProps) {
     { href: "/", label: "Beranda", icon: Home },
     { href: "/gacha", label: "Gacha", icon: Sparkles },
     { href: "/inventory", label: "Inventaris", icon: Layers },
+    { href: "/missions", label: "Misi", icon: Target },
+    { href: "/leaderboard", label: "Peringkat", icon: Trophy },
     { href: "/history", label: "Riwayat", icon: History },
   ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl">
+      <BgmController />
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3">
         <div className="flex min-w-0 items-center gap-2 sm:gap-5">
           <Link
@@ -88,7 +94,7 @@ export function Navbar({ user }: NavbarProps) {
                   }`}
                 >
                   <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                  <span className="hidden sm:inline">{item.label}</span>
+                  <span className="hidden md:inline">{item.label}</span>
                 </Link>
               );
             })}

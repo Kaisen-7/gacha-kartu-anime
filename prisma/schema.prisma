@@ -25,17 +25,22 @@ model User {
   dailyPullsUsed Int           @default(0)
   bonusPulls     Int           @default(0)
   dupePoints     Int           @default(0)
-  currentStreak  Int           @default(0)
-  longestStreak  Int           @default(0)
-  lastStreakDate String?
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  currentStreak   Int           @default(0)
+  longestStreak   Int           @default(0)
+  lastStreakDate  String?
+  isProfilePublic Boolean       @default(false)
+  showcaseCardIds String[]      @default([])
+  profileBio      String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  sessions      Session[]
-  accounts      Account[]
-  inventory     UserCard[]
-  pityTrackers  PityTracker[]
-  pullHistories PullHistory[]
+  sessions           Session[]
+  accounts           Account[]
+  inventory          UserCard[]
+  pityTrackers       PityTracker[]
+  pullHistories      PullHistory[]
+  dailyMissionClaims UserDailyMissionClaim[]
+  achievementClaims  UserAchievementClaim[]
 }
 
 model Session {
@@ -160,4 +165,37 @@ model PullHistory {
   card   Card   @relation(fields: [cardId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model UserDailyMissionClaim {
+  id          String   @id @default(cuid())
+  userId      String
+  missionId   String
+  wibDateKey  String
+  rewardPulls Int
+  claimedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, missionId, wibDateKey])
+  @@index([userId, wibDateKey])
+}
+
+model UserAchievementClaim {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  rewardPulls   Int
+  claimedAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+model PullRateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
 }

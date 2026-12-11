@@ -32,7 +32,7 @@ export default function PrivacyPage() {
                 Kebijakan Privasi
               </h1>
               <p className="text-sm text-slate-400">
-                AnimeCard Gacha — terakhir diperbarui 10 Desember 2026
+                AnimeCard Gacha — terakhir diperbarui 11 Desember 2026
               </p>
             </div>
           </div>
@@ -54,14 +54,21 @@ export default function PrivacyPage() {
 
             <section>
               <h2 className="mb-2 text-base font-bold text-white">
-                2. Cara data digunakan
+                2. Cara data digunakan &amp; visibilitas publik
               </h2>
               <p>
                 Data Anda hanya digunakan untuk mengautentikasi Anda,
                 menyimpan progres permainan Anda, dan menampilkan koleksi
-                serta riwayat pull Anda. Kami tidak menjual, menyewakan, atau
-                membagikan data pribadi Anda kepada pihak ketiga untuk
-                keperluan pemasaran.
+                serta riwayat pull Anda. Papan peringkat kolektor menampilkan
+                nama tampilan dan ringkasan statistik koleksi tanpa pernah
+                membagikan atau menampilkan alamat email Anda. Fitur Profil
+                Publik &amp; Showcase bersifat <em>opt-in</em> (secara default
+                berstatus privat): bila Anda mengaktifkannya melalui halaman
+                Inventaris, pengguna lain dapat melihat nama tampilan, bio
+                singkat, statistik koleksi, dan maksimal 6 kartu showcase
+                pilihan Anda; Anda dapat menonaktifkannya kembali kapan saja.
+                Kami tidak menjual, menyewakan, atau membagikan data pribadi
+                Anda kepada pihak ketiga untuk keperluan pemasaran.
               </p>
             </section>
 

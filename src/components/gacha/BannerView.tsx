@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ import {
   type PullConversionSummary,
   type PulledCardDTO,
 } from "@/actions/gacha";
+import { formatBannerRemainingTime } from "@/lib/banner-schedule";
 import type { DailyLimitSnapshot } from "@/lib/daily-limit";
 import {
   DAILY_PULL_LIMIT,
@@ -32,6 +33,7 @@ import {
   type RarityValue,
 } from "@/lib/gacha-rates";
 import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
+import { DailyResetCountdown } from "./DailyResetCountdown";
 import { HoloCard } from "./HoloCard";
 import { SummonAnimation } from "./SummonAnimation";
 import { soundManager } from "@/lib/sound";
@@ -51,6 +53,7 @@ export interface BannerItem {
   id: string;
   title: string;
   imageUrl: string;
+  endDateIso?: string | null;
   cards: BannerCardItem[];
 }
 
@@ -114,10 +117,21 @@ export function BannerView({
   const [showRatesModal, setShowRatesModal] = useState<boolean>(false);
   const [cardSearch, setCardSearch] = useState<string>("");
   const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
+  const [nowDate, setNowDate] = useState<Date | null>(null);
   const [summonResult, setSummonResult] = useState<{
     cards: PulledCardDTO[];
     conversionSummary: PullConversionSummary;
   } | null>(null);
+
+  useEffect(() => {
+    const updateNow = () => setNowDate(new Date());
+    const t = window.setTimeout(updateNow, 0);
+    const interval = window.setInterval(updateNow, 60_000);
+    return () => {
+      window.clearTimeout(t);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   const activeBanner =
     banners.find((b) => b.id === selectedBannerId) ?? banners[0];
@@ -157,6 +171,7 @@ export function BannerView({
           router.push("/login");
           return;
         }
+        // Menangani RATE_LIMITED, DAILY_LIMIT_EXCEEDED, NOT_FOUND, dan error pull lainnya
         setStatusMsg({ type: "error", text: res.error });
         return;
       }
@@ -223,13 +238,18 @@ export function BannerView({
         <div
           role="tablist"
           aria-label="Pilih Banner Gacha"
-          className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5"
+          className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
         >
           {banners.map((b) => {
             const isSelected = b.id === activeBanner.id;
             const bRateUps = b.cards
               .filter((c) => c.isRateUp)
               .map((c) => c.name);
+            const isEvent = Boolean(b.endDateIso);
+            const remainingText =
+              b.endDateIso && nowDate
+                ? formatBannerRemainingTime(b.endDateIso, nowDate)
+                : null;
             return (
               <button
                 key={b.id}
@@ -257,6 +277,12 @@ export function BannerView({
                   />
                 </div>
                 <div className="min-w-0 flex-1">
+                  {isEvent && (
+                    <span className="mb-1 inline-flex items-center rounded-full border border-amber-400/40 bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                      EVENT TERBATAS
+                      {remainingText ? ` · ${remainingText}` : ""}
+                    </span>
+                  )}
                   <p className="truncate text-xs font-bold text-white sm:text-sm">
                     {b.title.split("—")[0]?.trim() ?? b.title}
                   </p>
@@ -314,7 +340,11 @@ export function BannerView({
                 ? `${limitState.dailyRemaining} / ${limitState.dailyLimit}`
                 : `${DAILY_PULL_LIMIT} / ${DAILY_PULL_LIMIT}`}
             </p>
-            <p className="text-[10px] text-slate-400">Reset 00:00 WIB</p>
+            <DailyResetCountdown
+              dailyRemaining={limitState?.dailyRemaining ?? DAILY_PULL_LIMIT}
+              isLoggedIn={isLoggedIn}
+              variant="inline"
+            />
           </div>
 
           {/* Bonus Pulls & Dupe Points */}
@@ -373,14 +403,36 @@ export function BannerView({
         </div>
       )}
 
+      <DailyResetCountdown
+        dailyRemaining={limitState?.dailyRemaining ?? 0}
+        isLoggedIn={isLoggedIn}
+        variant="banner"
+      />
+
       {/* Main Banner Showcase */}
       <div className="grid gap-8 rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.35fr_1fr] lg:p-8">
         <div className="flex min-w-0 flex-col justify-between gap-6">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Featured Banner Aktif
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                {activeBanner.endDateIso ? "Banner Event" : "Featured Banner Aktif"}
+              </span>
+              {activeBanner.endDateIso && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-200">
+                  EVENT TERBATAS
+                  {nowDate
+                    ? (() => {
+                        const rem = formatBannerRemainingTime(
+                          activeBanner.endDateIso,
+                          nowDate
+                        );
+                        return rem ? ` · ${rem}` : "";
+                      })()
+                    : ""}
+                </span>
+              )}
+            </div>
             <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
               {activeBanner.title}
             </h1>

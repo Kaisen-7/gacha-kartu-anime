@@ -2,6 +2,7 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { Rarity } from "@prisma/client";
 import { getServerSession } from "@/lib/auth";
 import {
@@ -17,6 +18,8 @@ import {
   type RarityValue,
 } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
+import { buildActiveBannerWhere } from "@/lib/banner-schedule";
+import { checkPullRateLimit } from "@/lib/rate-limit";
 
 export interface PulledCardDTO {
   id: string;
@@ -61,6 +64,7 @@ export type PullGachaResult =
       code?:
         | "UNAUTHORIZED"
         | "DAILY_LIMIT_EXCEEDED"
+        | "RATE_LIMITED"
         | "INVALID_INPUT"
         | "NOT_FOUND";
     };
@@ -102,10 +106,35 @@ export async function pullGacha(
   const userId = session.user.id;
   const now = new Date();
 
+  let clientIp: string | null = null;
+  try {
+    const reqHeaders = await headers();
+    const forwardedFor = reqHeaders.get("x-forwarded-for");
+    clientIp =
+      forwardedFor?.split(",")[0]?.trim() ||
+      reqHeaders.get("x-real-ip")?.trim() ||
+      null;
+  } catch {
+    clientIp = null;
+  }
+
+  const rateLimit = await checkPullRateLimit({ userId, ip: clientIp, now });
+  if (!rateLimit.allowed) {
+    const waitSeconds = rateLimit.retryAfterSeconds ?? 60;
+    return {
+      ok: false,
+      error: `Terlalu banyak permintaan pull dalam waktu singkat. Mohon tunggu ${waitSeconds} detik sebelum mencoba lagi.`,
+      code: "RATE_LIMITED",
+    };
+  }
+
   try {
     const result = await prisma.$transaction(async (tx) => {
       const banner = await tx.banner.findFirst({
-        where: { id: bannerId, isActive: true },
+        where: {
+          id: bannerId,
+          ...buildActiveBannerWhere(now),
+        },
         include: {
           cards: {
             include: { card: true },
