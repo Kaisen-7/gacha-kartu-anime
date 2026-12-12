@@ -2,9 +2,14 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import type { ProfileShowcaseSettings } from "@/actions/profile";
 import { getServerSession } from "@/lib/auth";
+import { buildActiveBannerWhere } from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
+import {
+  evaluateSeriesSets,
+  type EvaluatedSeriesSet,
+} from "@/lib/series-sets";
 import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import {
   InventoryGrid,
@@ -26,10 +31,12 @@ async function InventoryContent() {
   }
 
   const userId = session.user.id;
+  const now = new Date();
   let userSummary: NavbarUserSummary | null = null;
   let items: InventoryItem[] = [];
   let catalog: CatalogCard[] = [];
   let ownedQuantities: Record<string, number> = {};
+  let seriesSets: EvaluatedSeriesSet[] = [];
   let totalCatalogCards = 120;
   let profileSettings: ProfileShowcaseSettings = {
     userId,
@@ -40,43 +47,52 @@ async function InventoryContent() {
   let dbOffline = false;
 
   try {
-    const [user, userCards, allCards] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          dailyPullDate: true,
-          dailyPullsUsed: true,
-          bonusPulls: true,
-          dupePoints: true,
-          currentStreak: true,
-          longestStreak: true,
-          lastStreakDate: true,
-          isProfilePublic: true,
-          showcaseCardIds: true,
-          profileBio: true,
-        },
-      }),
-      prisma.userCard.findMany({
-        where: { userId },
-        include: { card: true },
-        orderBy: { obtainedAt: "desc" },
-      }),
-      prisma.card.findMany({
-        orderBy: { name: "asc" },
-        select: {
-          id: true,
-          name: true,
-          series: true,
-          rarity: true,
-          imageUrl: true,
-          description: true,
-          isLimited: true,
-        },
-      }),
-    ]);
+    const [user, userCards, allCards, seriesSetClaims, activeBannerCards] =
+      await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            dailyPullDate: true,
+            dailyPullsUsed: true,
+            bonusPulls: true,
+            dupePoints: true,
+            currentStreak: true,
+            longestStreak: true,
+            lastStreakDate: true,
+            isProfilePublic: true,
+            showcaseCardIds: true,
+            profileBio: true,
+          },
+        }),
+        prisma.userCard.findMany({
+          where: { userId },
+          include: { card: true },
+          orderBy: { obtainedAt: "desc" },
+        }),
+        prisma.card.findMany({
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            series: true,
+            rarity: true,
+            imageUrl: true,
+            description: true,
+            isLimited: true,
+          },
+        }),
+        prisma.userSeriesSetClaim.findMany({
+          where: { userId },
+          select: { seriesName: true },
+        }),
+        prisma.bannerCard.findMany({
+          where: { banner: buildActiveBannerWhere(now) },
+          select: { cardId: true },
+        }),
+      ]);
 
     if (allCards.length > 0) {
       totalCatalogCards = allCards.length;
@@ -89,6 +105,12 @@ async function InventoryContent() {
         description: c.description,
         isLimited: c.isLimited,
       }));
+      seriesSets = evaluateSeriesSets(
+        catalog,
+        userCards.map((uc) => uc.cardId),
+        seriesSetClaims.map((c) => c.seriesName),
+        activeBannerCards.map((b) => b.cardId)
+      );
     }
 
     if (user) {
@@ -175,6 +197,7 @@ async function InventoryContent() {
             ownedQuantities={ownedQuantities}
             totalCatalogCards={totalCatalogCards}
             profileSettings={profileSettings}
+            seriesSets={seriesSets}
           />
         )}
       </main>

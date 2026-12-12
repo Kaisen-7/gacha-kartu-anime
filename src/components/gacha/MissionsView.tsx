@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { claimAchievement, claimDailyMission } from "@/actions/missions";
 import { DailyResetCountdown } from "@/components/gacha/DailyResetCountdown";
+import { LoginCalendarCard } from "@/components/gacha/LoginCalendarCard";
+import type { EvaluatedLoginCalendarState } from "@/lib/login-calendar";
 import type {
   EvaluatedMissionItem,
   MissionProgressMetrics,
@@ -27,6 +29,7 @@ export interface MissionsViewProps {
   metrics: MissionProgressMetrics;
   dailyRemaining: number;
   bonusPulls: number;
+  loginCalendar?: EvaluatedLoginCalendarState;
 }
 
 export function MissionsView({
@@ -35,6 +38,7 @@ export function MissionsView({
   metrics,
   dailyRemaining,
   bonusPulls: initialBonusPulls,
+  loginCalendar,
 }: MissionsViewProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"daily" | "achievements">("daily");
@@ -153,6 +157,19 @@ export function MissionsView({
 
   return (
     <div className="space-y-6">
+      {/* 7-Day Cumulative Login Calendar */}
+      {loginCalendar && (
+        <LoginCalendarCard
+          calendar={loginCalendar}
+          onClaimSuccess={({ nextBonusPulls }) => {
+            setBonusOverride({
+              base: initialBonusPulls,
+              value: nextBonusPulls,
+            });
+          }}
+        />
+      )}
+
       {/* Stats Summary */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="min-w-0 rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 sm:p-4">

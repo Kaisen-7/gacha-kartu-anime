@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Award,
   Crown,
   Flame,
   Layers,
@@ -17,6 +18,7 @@ import {
 } from "@/components/gacha/CardPreviewModal";
 import { HoloCard } from "@/components/gacha/HoloCard";
 import type { RarityValue } from "@/lib/gacha-rates";
+import type { CompletedSeriesBadge } from "@/lib/series-sets";
 
 export interface ShowcaseCardDTO {
   id: string;
@@ -43,6 +45,7 @@ export interface PublicProfileData {
     totalCopies: number;
   };
   showcaseCards: ShowcaseCardDTO[];
+  completedSeriesBadges?: CompletedSeriesBadge[];
 }
 
 export interface PublicProfileViewProps {
@@ -56,6 +59,7 @@ export function PublicProfileView({
 }: PublicProfileViewProps) {
   const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
   const initial = profile.displayName.trim().slice(0, 1).toUpperCase() || "K";
+  const completedBadges = profile.completedSeriesBadges ?? [];
 
   return (
     <div className="space-y-6">
@@ -152,6 +156,58 @@ export function PublicProfileView({
           </div>
         </div>
       </div>
+
+      {/* Completed Series Set Badges */}
+      {(completedBadges.length > 0 || isOwner) && (
+        <section
+          aria-label="Lencana Set Seri Lengkap"
+          data-testid="profile-series-badges"
+          className="rounded-3xl border border-white/10 bg-slate-900/70 p-4 sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-white sm:text-lg">
+              <Award className="h-5 w-5 text-emerald-400" />
+              Set Seri Lengkap
+              <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-200">
+                {completedBadges.length}
+              </span>
+            </h2>
+            {isOwner && (
+              <Link
+                href="/inventory"
+                className="text-xs font-semibold text-amber-300 underline decoration-amber-400/50 underline-offset-2 hover:text-amber-200"
+              >
+                Klaim hadiah set di Inventaris →
+              </Link>
+            )}
+          </div>
+
+          {completedBadges.length === 0 ? (
+            <p className="mt-3 text-xs text-slate-400 sm:text-sm">
+              Belum ada set seri lengkap. Kumpulkan seluruh kartu dalam satu
+              seri anime untuk mendapatkan lencana &amp; Bonus Pull!
+            </p>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {completedBadges.map((badge) => (
+                <span
+                  key={badge.seriesName}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
+                    badge.tier >= 4
+                      ? "border-amber-400/50 bg-gradient-to-r from-amber-500/20 via-rose-500/15 to-indigo-500/20 text-amber-100"
+                      : badge.tier === 3
+                        ? "border-indigo-400/40 bg-indigo-500/15 text-indigo-100"
+                        : "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
+                  }`}
+                >
+                  <Award className="h-3.5 w-3.5 shrink-0" />
+                  <span>{badge.seriesName}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Showcase Grid */}
       <section aria-label="Kartu Showcase Favorit" className="space-y-4">

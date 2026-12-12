@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowUpDown,
+  Award,
   BookOpen,
   Check,
+  CheckCircle2,
   ChevronDown,
   Copy,
   ExternalLink,
   Filter,
+  Gift,
   Globe,
   Layers,
   Lock,
@@ -25,7 +28,9 @@ import {
   updateProfileShowcase,
   type ProfileShowcaseSettings,
 } from "@/actions/profile";
+import { claimSeriesSetReward } from "@/actions/series-sets";
 import type { RarityValue } from "@/lib/gacha-rates";
+import type { EvaluatedSeriesSet } from "@/lib/series-sets";
 import { soundManager } from "@/lib/sound";
 import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
 import { HoloCard } from "./HoloCard";
@@ -62,6 +67,7 @@ interface InventoryGridProps {
   ownedQuantities: Record<string, number>;
   totalCatalogCards: number;
   profileSettings?: ProfileShowcaseSettings;
+  seriesSets?: EvaluatedSeriesSet[];
 }
 
 type InventoryViewMode = "owned" | "catalog";
@@ -88,6 +94,7 @@ export function InventoryGrid({
   ownedQuantities,
   totalCatalogCards,
   profileSettings,
+  seriesSets: initialSeriesSets,
 }: InventoryGridProps) {
   const router = useRouter();
   const [viewOverride, setViewOverride] = useState<{
@@ -129,6 +136,73 @@ export function InventoryGrid({
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  const [seriesSetsOverride, setSeriesSetsOverride] = useState<{
+    base: EvaluatedSeriesSet[] | undefined;
+    value: EvaluatedSeriesSet[];
+  }>({
+    base: initialSeriesSets,
+    value: initialSeriesSets ?? [],
+  });
+  const [claimingSeries, setClaimingSeries] = useState<string | null>(null);
+  const [seriesFeedback, setSeriesFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const effectiveSeriesSets =
+    seriesSetsOverride.base === initialSeriesSets
+      ? seriesSetsOverride.value
+      : (initialSeriesSets ?? []);
+
+  async function handleClaimSeriesSet(setItem: EvaluatedSeriesSet) {
+    if (
+      claimingSeries ||
+      setItem.status !== "claimable" ||
+      setItem.isUnavailable
+    ) {
+      return;
+    }
+    setSeriesFeedback(null);
+    setClaimingSeries(setItem.seriesName);
+    soundManager.playClick();
+
+    try {
+      const res = await claimSeriesSetReward(setItem.seriesName);
+      if (!res.ok) {
+        soundManager.playError();
+        if (res.code === "UNAUTHORIZED") {
+          router.push("/login?from=inventory");
+          return;
+        }
+        setSeriesFeedback({ type: "error", text: res.error });
+        if (res.code === "ALREADY_CLAIMED") {
+          router.refresh();
+        }
+        return;
+      }
+
+      setSeriesSetsOverride({
+        base: initialSeriesSets,
+        value: effectiveSeriesSets.map((s) =>
+          s.seriesName === res.seriesName ? { ...s, status: "claimed" } : s
+        ),
+      });
+      setSeriesFeedback({
+        type: "success",
+        text: `Set seri "${res.seriesName}" diklaim! +${res.rewardPulls} Bonus Pull ditambahkan.`,
+      });
+      router.refresh();
+    } catch {
+      soundManager.playError();
+      setSeriesFeedback({
+        type: "error",
+        text: "Gagal memproses klaim hadiah set seri. Silakan coba lagi.",
+      });
+    } finally {
+      setClaimingSeries(null);
+    }
+  }
 
   const draftIsPublic =
     showcaseOverride.base === profileSettings
@@ -464,42 +538,199 @@ export function InventoryGrid({
         </div>
       </div>
 
-      {/* Collapsible Series Progress */}
-      {seriesProgress.length > 0 && (
-        <details className="group rounded-2xl border border-white/10 bg-slate-900/75">
-          <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-bold text-slate-200 hover:bg-white/5 sm:text-sm">
-            <span>Progres per Seri ({seriesProgress.length} Seri)</span>
-            <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
-          </summary>
-          <div className="grid gap-2.5 border-t border-white/10 p-4 sm:grid-cols-2 lg:grid-cols-3">
-            {seriesProgress.map((sp) => {
-              const pct =
-                sp.total > 0 ? Math.round((sp.owned / sp.total) * 100) : 0;
-              return (
+      {/* Collapsible Series Progress & Set Completion Rewards */}
+      {(effectiveSeriesSets.length > 0 || seriesProgress.length > 0) && (() => {
+        const hasEvaluatedSets = effectiveSeriesSets.length > 0;
+        const claimableSetsCount = effectiveSeriesSets.filter(
+          (s) => s.status === "claimable" && !s.isUnavailable
+        ).length;
+        const completedSetsCount = effectiveSeriesSets.filter(
+          (s) =>
+            s.status === "claimed" ||
+            (s.status === "claimable" && !s.isUnavailable)
+        ).length;
+        const totalSeriesCount = hasEvaluatedSets
+          ? effectiveSeriesSets.length
+          : seriesProgress.length;
+
+        return (
+          <details
+            open={claimableSetsCount > 0}
+            className="group rounded-2xl border border-white/10 bg-slate-900/75"
+          >
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-bold text-slate-200 hover:bg-white/5 sm:text-sm">
+              <span className="flex flex-wrap items-center gap-2">
+                <span>Progres per Seri ({totalSeriesCount} Seri)</span>
+                {hasEvaluatedSets && completedSetsCount > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200">
+                    <Award className="h-3 w-3" />
+                    {completedSetsCount} Lengkap
+                  </span>
+                )}
+                {claimableSetsCount > 0 && (
+                  <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-extrabold text-slate-950">
+                    {claimableSetsCount} Siap Klaim
+                  </span>
+                )}
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition group-open:rotate-180" />
+            </summary>
+
+            <div className="space-y-3 border-t border-white/10 p-4">
+              {seriesFeedback && (
                 <div
-                  key={sp.series}
-                  className="rounded-xl border border-white/10 bg-slate-950/60 p-3"
+                  role="status"
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                    seriesFeedback.type === "success"
+                      ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                      : "border-rose-400/40 bg-rose-500/10 text-rose-200"
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate font-semibold text-white">
-                      {sp.series}
-                    </span>
-                    <span className="shrink-0 font-bold text-amber-300">
-                      {sp.owned} / {sp.total}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+                  {seriesFeedback.text}
                 </div>
-              );
-            })}
-          </div>
-        </details>
-      )}
+              )}
+
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {hasEvaluatedSets
+                  ? effectiveSeriesSets.map((sp) => {
+                      const isClaimable =
+                        sp.status === "claimable" && !sp.isUnavailable;
+                      const isClaimed = sp.status === "claimed";
+                      const isClaimingThis = claimingSeries === sp.seriesName;
+                      const numerator = sp.isUnavailable
+                        ? sp.ownedAllCount
+                        : sp.ownedRequiredCount;
+                      const denominator = sp.isUnavailable
+                        ? sp.totalCatalogCount
+                        : sp.requiredTotalCount;
+                      const pct =
+                        denominator > 0
+                          ? Math.min(
+                              100,
+                              Math.round((numerator / denominator) * 100)
+                            )
+                          : 0;
+
+                      return (
+                        <div
+                          key={sp.seriesName}
+                          data-series-set={sp.seriesName}
+                          className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3 ${
+                            isClaimable
+                              ? "border-amber-400/55 bg-gradient-to-br from-amber-500/10 via-slate-950/75 to-slate-950/75"
+                              : isClaimed
+                                ? "border-emerald-400/30 bg-emerald-500/5"
+                                : "border-white/10 bg-slate-950/60"
+                          }`}
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="truncate font-semibold text-white">
+                                {sp.seriesName}
+                              </span>
+                              <span className="shrink-0 font-bold text-amber-300">
+                                {numerator} / {denominator}
+                              </span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                              <div
+                                className={`h-full rounded-full transition-all ${
+                                  isClaimed
+                                    ? "bg-emerald-400"
+                                    : isClaimable
+                                      ? "bg-amber-400"
+                                      : "bg-gradient-to-r from-amber-400 to-rose-500"
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            {sp.isUnavailable ? (
+                              <p className="mt-1.5 text-[10px] text-slate-400">
+                                Edisi terbatas tidak aktif saat ini (belum dapat
+                                diklaim)
+                              </p>
+                            ) : sp.excludedLimitedCount > 0 ? (
+                              <p className="mt-1.5 text-[10px] text-slate-400">
+                                {sp.excludedLimitedCount} kartu event arsip
+                                dikecualikan dari syarat
+                              </p>
+                            ) : null}
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                            {isClaimed ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Set Lengkap · Diklaim (+{sp.rewardPulls})
+                              </span>
+                            ) : isClaimable ? (
+                              <>
+                                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                                  <Award className="h-3 w-3" />
+                                  Set Lengkap
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={isClaimingThis}
+                                  onClick={() => handleClaimSeriesSet(sp)}
+                                  data-claim-series={sp.seriesName}
+                                  className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-3 py-1.5 text-[11px] font-extrabold text-white shadow transition hover:brightness-110 disabled:opacity-60"
+                                >
+                                  <Gift className="h-3.5 w-3.5" />
+                                  {isClaimingThis
+                                    ? "Mengklaim..."
+                                    : `Klaim +${sp.rewardPulls} Bonus Pull`}
+                                </button>
+                              </>
+                            ) : sp.isUnavailable ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                                <Lock className="h-3 w-3" />
+                                Menunggu Event Aktif
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-slate-400">
+                                Hadiah Lengkap:{" "}
+                                <strong className="text-amber-200">
+                                  +{sp.rewardPulls} Bonus Pull
+                                </strong>
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  : seriesProgress.map((sp) => {
+                      const pct =
+                        sp.total > 0
+                          ? Math.round((sp.owned / sp.total) * 100)
+                          : 0;
+                      return (
+                        <div
+                          key={sp.series}
+                          className="rounded-xl border border-white/10 bg-slate-950/60 p-3"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="truncate font-semibold text-white">
+                              {sp.series}
+                            </span>
+                            <span className="shrink-0 font-bold text-amber-300">
+                              {sp.owned} / {sp.total}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+              </div>
+            </div>
+          </details>
+        );
+      })()}
 
       {/* Collapsible Public Profile & Showcase Settings */}
       {profileSettings && (

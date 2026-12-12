@@ -39,9 +39,11 @@ model User {
   inventory          UserCard[]
   pityTrackers       PityTracker[]
   pullHistories      PullHistory[]
-  dailyMissionClaims UserDailyMissionClaim[]
-  achievementClaims  UserAchievementClaim[]
-  sharedPulls        SharedPull[]
+  dailyMissionClaims  UserDailyMissionClaim[]
+  achievementClaims   UserAchievementClaim[]
+  seriesSetClaims     UserSeriesSetClaim[]
+  loginCalendarClaims UserLoginCalendarClaim[]
+  sharedPulls         SharedPull[]
 }
 
 model Session {
@@ -214,6 +216,35 @@ model UserAchievementClaim {
 
   @@unique([userId, achievementId])
   @@index([userId])
+}
+
+model UserSeriesSetClaim {
+  id          String   @id @default(cuid())
+  userId      String
+  seriesName  String
+  rewardPulls Int
+  claimedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, seriesName])
+  @@index([userId])
+}
+
+model UserLoginCalendarClaim {
+  id          String   @id @default(cuid())
+  userId      String
+  cycleNumber Int
+  dayIndex    Int
+  wibDateKey  String
+  rewardPulls Int
+  claimedAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, wibDateKey])
+  @@unique([userId, cycleNumber, dayIndex])
+  @@index([userId, cycleNumber])
 }
 
 model PullRateLimit {

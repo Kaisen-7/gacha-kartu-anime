@@ -6,6 +6,10 @@ import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import { getServerSession } from "@/lib/auth";
 import { computeDailyLimitState, getWibDateKey } from "@/lib/daily-limit";
 import {
+  evaluateLoginCalendarState,
+  type EvaluatedLoginCalendarState,
+} from "@/lib/login-calendar";
+import {
   evaluateMissionProgress,
   type EvaluatedMissionItem,
   type MissionProgressMetrics,
@@ -27,6 +31,10 @@ async function MissionsContent() {
   let bonusPulls = 0;
   let dailyMissions: EvaluatedMissionItem[] = [];
   let achievements: EvaluatedMissionItem[] = [];
+  let loginCalendar: EvaluatedLoginCalendarState = evaluateLoginCalendarState(
+    [],
+    wibDateKey
+  );
   let metrics: MissionProgressMetrics = {
     dailyPulls: 0,
     totalPulls: 0,
@@ -38,30 +46,42 @@ async function MissionsContent() {
   let dbOffline = false;
 
   try {
-    const [user, dailyClaims, achievementClaims] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: {
-          name: true,
-          email: true,
-          dailyPullDate: true,
-          dailyPullsUsed: true,
-          bonusPulls: true,
-          dupePoints: true,
-          currentStreak: true,
-          longestStreak: true,
-          lastStreakDate: true,
-        },
-      }),
-      prisma.userDailyMissionClaim.findMany({
-        where: { userId, wibDateKey },
-        select: { missionId: true },
-      }),
-      prisma.userAchievementClaim.findMany({
-        where: { userId },
-        select: { achievementId: true },
-      }),
-    ]);
+    const [user, dailyClaims, achievementClaims, loginCalendarClaims] =
+      await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: {
+            name: true,
+            email: true,
+            dailyPullDate: true,
+            dailyPullsUsed: true,
+            bonusPulls: true,
+            dupePoints: true,
+            currentStreak: true,
+            longestStreak: true,
+            lastStreakDate: true,
+          },
+        }),
+        prisma.userDailyMissionClaim.findMany({
+          where: { userId, wibDateKey },
+          select: { missionId: true },
+        }),
+        prisma.userAchievementClaim.findMany({
+          where: { userId },
+          select: { achievementId: true },
+        }),
+        prisma.userLoginCalendarClaim.findMany({
+          where: { userId },
+          select: {
+            cycleNumber: true,
+            dayIndex: true,
+            wibDateKey: true,
+            rewardPulls: true,
+          },
+        }),
+      ]);
+
+    loginCalendar = evaluateLoginCalendarState(loginCalendarClaims, wibDateKey);
 
     let longestStreak = 0;
     if (user) {
@@ -136,6 +156,7 @@ async function MissionsContent() {
             metrics={metrics}
             dailyRemaining={dailyRemaining}
             bonusPulls={bonusPulls}
+            loginCalendar={loginCalendar}
           />
         )}
       </main>

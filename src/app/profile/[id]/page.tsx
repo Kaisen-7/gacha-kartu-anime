@@ -8,9 +8,14 @@ import {
 } from "@/components/gacha/PublicProfileView";
 import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import { getServerSession } from "@/lib/auth";
+import { buildActiveBannerWhere } from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
+import {
+  evaluateSeriesSets,
+  extractCompletedSeriesBadges,
+} from "@/lib/series-sets";
 
 interface ProfilePageProps {
   params: Promise<{ id: string }>;
@@ -24,6 +29,7 @@ async function ProfileContent({
   const { id } = await params;
   const session = await getServerSession();
   const viewerId = session?.user?.id ?? null;
+  const now = new Date();
 
   let viewerSummary: NavbarUserSummary | null = null;
   let notFound = false;
@@ -92,10 +98,43 @@ async function ProfileContent({
       if (!targetUser.isProfilePublic && !isOwner) {
         isPrivateBlocked = true;
       } else {
-        const ownedCards = await prisma.userCard.findMany({
-          where: { userId: targetUser.id },
-          include: { card: true },
-        });
+        const [ownedCards, catalogCards, seriesClaims, activeBannerCards] =
+          await Promise.all([
+            prisma.userCard.findMany({
+              where: { userId: targetUser.id },
+              include: { card: true },
+            }),
+            prisma.card.findMany({
+              select: {
+                id: true,
+                series: true,
+                rarity: true,
+                isLimited: true,
+              },
+            }),
+            prisma.userSeriesSetClaim.findMany({
+              where: { userId: targetUser.id },
+              select: { seriesName: true },
+            }),
+            prisma.bannerCard.findMany({
+              where: { banner: buildActiveBannerWhere(now) },
+              select: { cardId: true },
+            }),
+          ]);
+
+        const evaluatedSets = evaluateSeriesSets(
+          catalogCards.map((c) => ({
+            id: c.id,
+            series: c.series,
+            rarity: c.rarity as RarityValue,
+            isLimited: c.isLimited,
+          })),
+          ownedCards.map((uc) => uc.cardId),
+          seriesClaims.map((c) => c.seriesName),
+          activeBannerCards.map((b) => b.cardId)
+        );
+        const completedSeriesBadges =
+          extractCompletedSeriesBadges(evaluatedSets);
 
         let uniqueUr = 0;
         let uniqueSsr = 0;
@@ -142,6 +181,7 @@ async function ProfileContent({
             totalCopies,
           },
           showcaseCards,
+          completedSeriesBadges,
         };
       }
     }
