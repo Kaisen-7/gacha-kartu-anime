@@ -51,33 +51,221 @@ body {
 
 @keyframes holo-sheen-sweep {
   0% {
-    transform: translateX(-120%) skewX(-18deg);
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  45% {
+    opacity: 0.28;
+  }
+  75% {
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes holo-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes holo-idle-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes summon-godrays-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes summon-sparkle-fall {
+  0% {
+    transform: translate3d(0, -24px, 0) scale(0.4);
     opacity: 0;
   }
   20% {
-    opacity: 0.45;
+    opacity: 1;
   }
-  50% {
-    opacity: 0.25;
+  65% {
+    transform: translate3d(0, 140px, 0) scale(0.95);
+    opacity: 0.9;
   }
   100% {
-    transform: translateX(220%) skewX(-18deg);
+    transform: translate3d(0, 240px, 0) scale(0.2);
     opacity: 0;
   }
 }
 
-.holo-prismatic-border {
-  background-size: 240% 240%;
-  animation: holo-prismatic-shift 5.5s ease-in-out infinite;
+.holo-idle-float {
+  animation: holo-idle-float 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.summon-godrays {
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.9) 10%, transparent 72%);
+  -webkit-mask-image: radial-gradient(
+    circle,
+    rgba(0, 0, 0, 0.9) 10%,
+    transparent 72%
+  );
+  will-change: transform;
+}
+
+.summon-godrays-ssr {
+  background-image: repeating-conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 0.34) 0deg 10deg,
+    transparent 10deg 28deg,
+    rgba(254, 240, 138, 0.24) 28deg 34deg,
+    transparent 34deg 52deg
+  );
+  animation: summon-godrays-spin 20s linear infinite;
+}
+
+.summon-godrays-ur {
+  background-image: repeating-conic-gradient(
+    from 0deg,
+    rgba(244, 114, 182, 0.36) 0deg 8deg,
+    transparent 8deg 22deg,
+    rgba(251, 191, 36, 0.32) 22deg 30deg,
+    transparent 30deg 44deg,
+    rgba(56, 189, 248, 0.36) 44deg 52deg,
+    transparent 52deg 66deg,
+    rgba(192, 132, 252, 0.32) 66deg 74deg,
+    transparent 74deg 90deg
+  );
+  animation: summon-godrays-spin 14s linear infinite;
+}
+
+.summon-sparkle-fall {
+  animation-name: summon-sparkle-fall;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.summon-star-4 {
+  clip-path: polygon(
+    50% 0%,
+    62% 38%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    38% 62%,
+    0% 50%,
+    38% 38%
+  );
+}
+
+.holo-card-grid {
+  contain: layout style paint;
+}
+
+.holo-frame-r {
+  background-image: linear-gradient(
+    135deg,
+    #38bdf8 0%,
+    #64748b 38%,
+    #7dd3fc 68%,
+    #1e3a8a 100%
+  );
+}
+
+.holo-frame-sr {
+  background-image: linear-gradient(
+    135deg,
+    #c084fc 0%,
+    #9333ea 32%,
+    #f0abfc 56%,
+    #6b21a8 82%,
+    #d8b4fe 100%
+  );
 }
 
 .holo-gold-border {
-  background-size: 240% 240%;
-  animation: holo-gold-shift 5.5s ease-in-out infinite;
+  background-image: linear-gradient(
+    125deg,
+    #fef3c7 0%,
+    #fbbf24 22%,
+    #b45309 46%,
+    #fde68a 68%,
+    #f59e0b 86%,
+    #fef08a 100%
+  );
+  background-size: 260% 260%;
+  background-position: 18% 50%;
+}
+
+.holo-gold-border.holo-animate {
+  animation: holo-gold-shift 5.2s ease-in-out infinite;
+}
+
+.holo-prismatic-border {
+  background-image: linear-gradient(
+    125deg,
+    #fb7185 0%,
+    #fde047 20%,
+    #38bdf8 42%,
+    #c084fc 64%,
+    #f472b6 82%,
+    #fb7185 100%
+  );
+  background-size: 300% 300%;
+  background-position: 15% 50%;
+}
+
+.holo-prismatic-border.holo-animate {
+  animation: holo-prismatic-shift 4.8s ease-in-out infinite;
 }
 
 .holo-sheen-sweep {
-  animation: holo-sheen-sweep 4.5s ease-in-out infinite;
+  animation: holo-sheen-sweep 4.4s ease-in-out infinite;
+}
+
+.holo-sheen-sweep-ur {
+  animation: holo-sheen-sweep 3.4s ease-in-out infinite;
+}
+
+.holo-aura-pulse {
+  animation: holo-aura-pulse 3.2s ease-in-out infinite;
+}
+
+.holo-foil-pattern {
+  background-image:
+    repeating-linear-gradient(
+      125deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px,
+      transparent 6px
+    ),
+    repeating-linear-gradient(
+      35deg,
+      rgba(255, 255, 255, 0.04) 0px,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 9px
+    );
 }
 
 .backface-hidden {
@@ -98,7 +286,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .holo-prismatic-border,
   .holo-gold-border,
-  .holo-sheen-sweep {
+  .holo-animate,
+  .holo-sheen-sweep,
+  .holo-sheen-sweep-ur,
+  .holo-aura-pulse,
+  .holo-idle-float,
+  .summon-godrays,
+  .summon-godrays-ssr,
+  .summon-godrays-ur,
+  .summon-sparkle-fall {
     animation: none !important;
   }
 }

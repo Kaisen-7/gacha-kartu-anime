@@ -594,7 +594,7 @@ export function BannerView({
         {/* Featured UR Holo Preview */}
         <div className="flex flex-col items-center justify-center">
           {featuredCard && (
-            <div className="relative rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-3.5 shadow-2xl">
+            <div className="relative rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-4 shadow-2xl sm:p-5">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -inset-3 -z-10 rounded-[32px] bg-[radial-gradient(circle,_rgba(244,63,94,0.22),_rgba(99,102,241,0.12)_55%,_transparent_75%)] blur-xl"

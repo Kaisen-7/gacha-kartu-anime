@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import { BookOpen, Check, Layers, RotateCw, Share2, X } from "lucide-react";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { isShareableRarity, shareRareCard } from "@/lib/share-card";
@@ -33,6 +34,7 @@ function CardPreviewDialogBody({
   card: CardPreviewData;
   onClose: () => void;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const [isFlipped, setIsFlipped] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -76,35 +78,61 @@ function CardPreviewDialogBody({
     }
   }
 
+  const hasRareHalo = card.rarity === "UR" || card.rarity === "SSR";
+
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
       aria-label={`Preview kartu ${card.name}`}
       onClick={onClose}
-      className="fixed inset-0 z-[60] flex flex-col items-center justify-start overflow-y-auto bg-slate-950/88 p-4 backdrop-blur-md"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: prefersReducedMotion ? 0.12 : 0.18 }}
+      className="fixed inset-0 z-[60] flex flex-col items-center justify-start overflow-x-hidden overflow-y-auto bg-slate-950/88 p-4 backdrop-blur-md"
     >
-      <div
+      <motion.div
         onClick={(e) => e.stopPropagation()}
-        className="my-auto flex w-full max-w-md flex-col items-center gap-4 py-4"
+        initial={
+          prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }
+        }
+        animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+        transition={
+          prefersReducedMotion
+            ? { duration: 0.12 }
+            : { type: "spring", stiffness: 300, damping: 26 }
+        }
+        className="relative my-auto flex w-full max-w-md flex-col items-center gap-4 py-4"
       >
-        <div className="w-[min(78vw,320px)]">
-          <HoloCard
-            name={card.name}
-            series={card.series}
-            rarity={card.rarity}
-            imageUrl={card.imageUrl}
-            description={card.description}
-            quantity={card.quantity}
-            isRateUp={card.isRateUp}
-            statusBadge={card.statusBadge}
-            dupeRewardText={card.dupeRewardText}
-            variant="preview"
-            interactive={true}
-            flippable={true}
-            isFlipped={isFlipped}
-            onFlipChange={setIsFlipped}
-          />
+        <div className="relative flex w-full items-center justify-center">
+          {hasRareHalo && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute h-72 w-72 rounded-full blur-2xl ${
+                card.rarity === "UR"
+                  ? "bg-[radial-gradient(circle,_rgba(244,114,182,0.34),rgba(251,191,36,0.22),rgba(56,189,248,0.28),transparent_72%)]"
+                  : "bg-[radial-gradient(circle,_rgba(251,191,36,0.34),rgba(245,158,11,0.18),transparent_72%)]"
+              }`}
+            />
+          )}
+          <div className="relative z-10 w-[min(78vw,320px)]">
+            <HoloCard
+              name={card.name}
+              series={card.series}
+              rarity={card.rarity}
+              imageUrl={card.imageUrl}
+              description={card.description}
+              quantity={card.quantity}
+              isRateUp={card.isRateUp}
+              statusBadge={card.statusBadge}
+              dupeRewardText={card.dupeRewardText}
+              variant="preview"
+              interactive={true}
+              flippable={true}
+              isFlipped={isFlipped}
+              onFlipChange={setIsFlipped}
+            />
+          </div>
         </div>
 
         <p className="text-center text-xs font-medium text-slate-300">
@@ -177,8 +205,8 @@ function CardPreviewDialogBody({
             Tutup
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 

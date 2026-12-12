@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -26,6 +26,11 @@ import { isShareableRarity, shareRareCard } from "@/lib/share-card";
 import { soundManager } from "@/lib/sound";
 import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
 import { HoloCard } from "./HoloCard";
+import {
+  SummonAuraEffects,
+  SummonRarityBanner,
+  SummonRevealEffects,
+} from "./SummonEffects";
 
 interface SummonAnimationProps {
   cards: PulledCardDTO[];
@@ -61,7 +66,7 @@ const AURA_CONFIG: Record<
     backdropGlow: "bg-sky-500/20",
     ringColor: "border-sky-400/60",
     durationMs: 1050,
-    revealDurationSec: 0.4,
+    revealDurationSec: 0.38,
     revealGlow: "from-sky-400/25 via-blue-500/15 to-transparent",
   },
   SR: {
@@ -70,7 +75,7 @@ const AURA_CONFIG: Record<
     backdropGlow: "bg-purple-500/30",
     ringColor: "border-purple-400/75",
     durationMs: 1250,
-    revealDurationSec: 0.5,
+    revealDurationSec: 0.48,
     revealGlow: "from-fuchsia-400/35 via-purple-500/20 to-transparent",
   },
   SSR: {
@@ -79,8 +84,8 @@ const AURA_CONFIG: Record<
     backdropGlow:
       "bg-[radial-gradient(circle,_rgba(251,191,36,0.38),rgba(245,158,11,0.18),transparent_70%)]",
     ringColor: "border-amber-300/85",
-    durationMs: 1450,
-    revealDurationSec: 0.6,
+    durationMs: 1750,
+    revealDurationSec: 0.62,
     revealGlow: "from-amber-300/45 via-yellow-500/25 to-transparent",
   },
   UR: {
@@ -89,37 +94,12 @@ const AURA_CONFIG: Record<
     backdropGlow:
       "bg-[radial-gradient(circle,_rgba(244,63,94,0.48),rgba(251,191,36,0.32),rgba(56,189,248,0.38),transparent_72%)]",
     ringColor: "border-rose-300",
-    durationMs: 1650,
-    revealDurationSec: 0.72,
+    durationMs: 2100,
+    revealDurationSec: 0.76,
     revealGlow:
       "from-rose-400/50 via-amber-300/35 to-cyan-400/25",
   },
 };
-
-const SSR_PARTICLES = [
-  { x: -110, y: -75, delay: 0.05, size: "h-2 w-2", color: "bg-amber-200" },
-  { x: 115, y: -65, delay: 0.1, size: "h-2.5 w-2.5", color: "bg-yellow-300" },
-  { x: -95, y: 80, delay: 0.12, size: "h-2 w-2", color: "bg-amber-300" },
-  { x: 105, y: 85, delay: 0.08, size: "h-2 w-2", color: "bg-orange-200" },
-  { x: 0, y: -120, delay: 0.04, size: "h-2.5 w-2.5", color: "bg-yellow-200" },
-  { x: 135, y: 10, delay: 0.14, size: "h-2 w-2", color: "bg-amber-200" },
-  { x: -135, y: -5, delay: 0.16, size: "h-2 w-2", color: "bg-yellow-300" },
-];
-
-const UR_PARTICLES = [
-  { x: -135, y: -95, delay: 0.02, size: "h-2.5 w-2.5", color: "bg-rose-300" },
-  { x: 135, y: -90, delay: 0.05, size: "h-3 w-3", color: "bg-cyan-300" },
-  { x: -145, y: 20, delay: 0.08, size: "h-2 w-2", color: "bg-amber-200" },
-  { x: 150, y: 15, delay: 0.06, size: "h-2.5 w-2.5", color: "bg-fuchsia-300" },
-  { x: -115, y: 110, delay: 0.1, size: "h-2.5 w-2.5", color: "bg-sky-300" },
-  { x: 120, y: 115, delay: 0.09, size: "h-3 w-3", color: "bg-yellow-300" },
-  { x: 0, y: -145, delay: 0.03, size: "h-3 w-3", color: "bg-white" },
-  { x: 0, y: 140, delay: 0.12, size: "h-2.5 w-2.5", color: "bg-rose-200" },
-  { x: -65, y: -125, delay: 0.07, size: "h-2 w-2", color: "bg-amber-300" },
-  { x: 75, y: -125, delay: 0.11, size: "h-2 w-2", color: "bg-emerald-200" },
-  { x: -75, y: 125, delay: 0.14, size: "h-2 w-2", color: "bg-violet-300" },
-  { x: 80, y: 125, delay: 0.13, size: "h-2 w-2", color: "bg-cyan-200" },
-];
 
 function getHighestRarity(cards: PulledCardDTO[]): RarityValue {
   let highest: RarityValue = "R";
@@ -188,6 +168,26 @@ export function SummonAnimation({
     text: string;
   } | null>(null);
   const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
+  const nextCardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const rareCounts = useMemo(() => {
+    let ur = 0;
+    let ssr = 0;
+    for (const card of cards) {
+      if (card.rarity === "UR") ur += 1;
+      else if (card.rarity === "SSR") ssr += 1;
+    }
+    return { ur, ssr };
+  }, [cards]);
+
+  useEffect(() => {
+    return () => {
+      if (nextCardTimerRef.current !== null) {
+        clearTimeout(nextCardTimerRef.current);
+        nextCardTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (phase !== "aura") return;
@@ -207,18 +207,29 @@ export function SummonAnimation({
     }
   }, [phase, flippedIn, revealIndex, revealOrder]);
 
+  function clearNextCardTimer() {
+    if (nextCardTimerRef.current !== null) {
+      clearTimeout(nextCardTimerRef.current);
+      nextCardTimerRef.current = null;
+    }
+  }
+
   function handleSkip() {
+    clearNextCardTimer();
+    setFlippedIn(false);
     setPhase("summary");
   }
 
   function handleNextCard() {
+    clearNextCardTimer();
     setShareFeedback(null);
     if (revealIndex + 1 >= revealOrder.length) {
       setPhase("summary");
       return;
     }
     setFlippedIn(false);
-    setTimeout(() => {
+    nextCardTimerRef.current = setTimeout(() => {
+      nextCardTimerRef.current = null;
       setRevealIndex((prev) => prev + 1);
       setFlippedIn(true);
     }, 120);
@@ -416,89 +427,10 @@ export function SummonAnimation({
             className="relative z-10 my-auto flex w-full max-w-md flex-col items-center overflow-x-clip pb-8 pt-16 text-center"
           >
             <div className="relative flex h-56 w-56 items-center justify-center">
-              {/* SR: 1 pulse ring */}
-              {!prefersReducedMotion && highestRarity === "SR" && (
-                <motion.div
-                  initial={{ scale: 0.75, opacity: 0.85 }}
-                  animate={{ scale: [0.85, 1.45], opacity: [0.8, 0] }}
-                  transition={{ duration: 1.15, ease: "easeOut" }}
-                  className="pointer-events-none absolute h-40 w-40 rounded-full border-2 border-purple-400/80"
-                />
-              )}
-
-              {/* SSR: double gold rings + light sweep + star particles */}
-              {!prefersReducedMotion && highestRarity === "SSR" && (
-                <>
-                  <motion.div
-                    initial={{ scale: 0.8, opacity: 0.9 }}
-                    animate={{ scale: [0.85, 1.55], opacity: [0.85, 0] }}
-                    transition={{ duration: 1.25, ease: "easeOut" }}
-                    className="pointer-events-none absolute h-40 w-40 rounded-full border-2 border-amber-300/90"
-                  />
-                  <motion.div
-                    initial={{ scale: 0.7, opacity: 0.85 }}
-                    animate={{ scale: [0.75, 1.75], opacity: [0.7, 0] }}
-                    transition={{ duration: 1.35, delay: 0.18, ease: "easeOut" }}
-                    className="pointer-events-none absolute h-40 w-40 rounded-full border border-yellow-200/75"
-                  />
-                  <motion.div
-                    initial={{ x: -160, opacity: 0 }}
-                    animate={{ x: 160, opacity: [0, 0.9, 0] }}
-                    transition={{ duration: 0.9, delay: 0.2, ease: "easeInOut" }}
-                    className="pointer-events-none absolute h-1.5 w-48 -rotate-12 bg-gradient-to-r from-transparent via-amber-200 to-transparent blur-[1px]"
-                  />
-                  {SSR_PARTICLES.map((p, idx) => (
-                    <motion.span
-                      key={`aura-ssr-p-${idx}`}
-                      initial={{ x: 0, y: 0, opacity: 0, scale: 0.2 }}
-                      animate={{
-                        x: p.x * 0.75,
-                        y: p.y * 0.75,
-                        opacity: [0, 1, 0],
-                        scale: [0.2, 1.2, 0.3],
-                      }}
-                      transition={{ duration: 1.1, delay: p.delay, ease: "easeOut" }}
-                      className={`pointer-events-none absolute rounded-full ${p.size} ${p.color} shadow-[0_0_10px_rgba(251,191,36,0.9)]`}
-                    />
-                  ))}
-                </>
-              )}
-
-              {/* UR: 2 counter-rotating orbital rings + prismatic sweep + burst particles */}
-              {!prefersReducedMotion && highestRarity === "UR" && (
-                <>
-                  <motion.div
-                    animate={{ rotate: 360, scale: [0.95, 1.12, 1] }}
-                    transition={{ duration: 1.5, ease: "linear" }}
-                    className="pointer-events-none absolute h-52 w-52 rounded-full border-2 border-dashed border-rose-300/80 shadow-[0_0_24px_rgba(244,63,94,0.45)]"
-                  />
-                  <motion.div
-                    animate={{ rotate: -360, scale: [1.05, 0.92, 1.08] }}
-                    transition={{ duration: 1.5, ease: "linear" }}
-                    className="pointer-events-none absolute h-44 w-44 rounded-full border-2 border-cyan-300/80 shadow-[0_0_24px_rgba(56,189,248,0.45)]"
-                  />
-                  <motion.div
-                    initial={{ x: -180, opacity: 0 }}
-                    animate={{ x: 180, opacity: [0, 1, 0] }}
-                    transition={{ duration: 0.95, delay: 0.15, ease: "easeInOut" }}
-                    className="pointer-events-none absolute h-2 w-56 -rotate-12 bg-gradient-to-r from-rose-300 via-amber-200 to-cyan-300 blur-[1px]"
-                  />
-                  {UR_PARTICLES.map((p, idx) => (
-                    <motion.span
-                      key={`aura-ur-p-${idx}`}
-                      initial={{ x: 0, y: 0, opacity: 0, scale: 0.2 }}
-                      animate={{
-                        x: p.x * 0.78,
-                        y: p.y * 0.78,
-                        opacity: [0, 1, 0],
-                        scale: [0.2, 1.35, 0.2],
-                      }}
-                      transition={{ duration: 1.25, delay: p.delay, ease: "easeOut" }}
-                      className={`pointer-events-none absolute rounded-full ${p.size} ${p.color} shadow-[0_0_12px_rgba(255,255,255,0.9)]`}
-                    />
-                  ))}
-                </>
-              )}
+              <SummonAuraEffects
+                rarity={highestRarity}
+                reducedMotion={Boolean(prefersReducedMotion)}
+              />
 
               <motion.div
                 animate={
@@ -509,7 +441,7 @@ export function SummonAnimation({
                       : highestRarity === "SR"
                         ? { scale: [0.95, 1.18, 1.05], rotate: [0, 45, 0] }
                         : {
-                            scale: [1, 1.22, 1.06, 1.32],
+                            scale: [0.96, 1.14, 0.98, 1.3],
                             rotate: [0, 90, 180, 360],
                           }
                 }
@@ -517,7 +449,7 @@ export function SummonAnimation({
                   duration: prefersReducedMotion ? 0.3 : aura.durationMs / 1000,
                   ease: "easeInOut",
                 }}
-                className={`flex h-36 w-36 items-center justify-center rounded-full border-4 bg-gradient-to-br shadow-[0_0_80px_rgba(255,255,255,0.45)] sm:h-40 sm:w-40 ${aura.orbGradient} ${aura.ringColor}`}
+                className={`relative z-10 flex h-36 w-36 items-center justify-center rounded-full border-4 bg-gradient-to-br shadow-[0_0_80px_rgba(255,255,255,0.45)] sm:h-40 sm:w-40 ${aura.orbGradient} ${aura.ringColor}`}
               >
                 <Sparkles className="h-14 w-14 text-white drop-shadow-lg sm:h-16 sm:w-16" />
               </motion.div>
@@ -550,11 +482,10 @@ export function SummonAnimation({
             transition={{ duration: prefersReducedMotion ? 0.15 : 0.25 }}
             className="relative z-10 my-auto flex w-full max-w-md flex-col items-center overflow-x-clip pb-8 pt-16"
           >
-            {currentCard.rarity === "UR" && (
-              <div className="mb-2 rounded-full border border-rose-300/60 bg-gradient-to-r from-rose-500/30 via-amber-400/30 to-cyan-400/30 px-4 py-1 text-[11px] font-black uppercase tracking-widest text-amber-100 shadow-lg">
-                ULTRA RARE SUMMON!!
-              </div>
-            )}
+            <SummonRarityBanner
+              rarity={currentCard.rarity}
+              reducedMotion={Boolean(prefersReducedMotion)}
+            />
 
             <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-widest text-slate-300">
@@ -571,80 +502,22 @@ export function SummonAnimation({
               )}
             </div>
 
-            <div className="relative flex w-full items-center justify-center overflow-hidden py-4">
-              {/* Rarity-specific reveal backdrop effect layer */}
-              <div
-                className={`pointer-events-none absolute h-64 w-64 rounded-full bg-gradient-to-tr blur-2xl ${currentCardAura.revealGlow}`}
+            <motion.div
+              animate={
+                !prefersReducedMotion && currentCard.rarity === "UR" && flippedIn
+                  ? {
+                      x: [0, -4, 4, -3, 2, 0],
+                      y: [0, 3, -3, 2, -1, 0],
+                    }
+                  : { x: 0, y: 0 }
+              }
+              transition={{ duration: 0.26, ease: "easeOut" }}
+              className="relative flex w-full items-center justify-center overflow-visible py-6"
+            >
+              <SummonRevealEffects
+                rarity={currentCard.rarity}
+                reducedMotion={Boolean(prefersReducedMotion)}
               />
-
-              {!prefersReducedMotion && currentCard.rarity === "SR" && (
-                <motion.div
-                  initial={{ scale: 0.7, opacity: 0.85 }}
-                  animate={{ scale: 1.45, opacity: 0 }}
-                  transition={{ duration: 0.8, ease: "easeOut" }}
-                  className="pointer-events-none absolute h-56 w-56 rounded-full border-2 border-purple-400/80"
-                />
-              )}
-
-              {!prefersReducedMotion && currentCard.rarity === "SSR" && (
-                <>
-                  <motion.div
-                    initial={{ scale: 0.75, opacity: 0.9 }}
-                    animate={{ scale: 1.55, opacity: 0 }}
-                    transition={{ duration: 0.9, ease: "easeOut" }}
-                    className="pointer-events-none absolute h-56 w-56 rounded-full border-2 border-amber-300/90"
-                  />
-                  <motion.div
-                    initial={{ scale: 0.65, opacity: 0.8 }}
-                    animate={{ scale: 1.75, opacity: 0 }}
-                    transition={{ duration: 1.0, delay: 0.12, ease: "easeOut" }}
-                    className="pointer-events-none absolute h-56 w-56 rounded-full border border-yellow-200/75"
-                  />
-                  {SSR_PARTICLES.map((p, idx) => (
-                    <motion.span
-                      key={`rev-ssr-p-${idx}`}
-                      initial={{ x: 0, y: 0, opacity: 0, scale: 0.2 }}
-                      animate={{
-                        x: p.x,
-                        y: p.y,
-                        opacity: [0, 1, 0],
-                        scale: [0.3, 1.2, 0.2],
-                      }}
-                      transition={{ duration: 0.85, delay: p.delay, ease: "easeOut" }}
-                      className={`pointer-events-none absolute rounded-full ${p.size} ${p.color}`}
-                    />
-                  ))}
-                </>
-              )}
-
-              {!prefersReducedMotion && currentCard.rarity === "UR" && (
-                <>
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
-                    className="pointer-events-none absolute h-72 w-72 rounded-full border-2 border-dashed border-rose-300/70"
-                  />
-                  <motion.div
-                    animate={{ rotate: -360 }}
-                    transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-                    className="pointer-events-none absolute h-64 w-64 rounded-full border border-cyan-300/70"
-                  />
-                  {UR_PARTICLES.map((p, idx) => (
-                    <motion.span
-                      key={`rev-ur-p-${idx}`}
-                      initial={{ x: 0, y: 0, opacity: 0, scale: 0.2 }}
-                      animate={{
-                        x: p.x * 0.78,
-                        y: p.y * 0.78,
-                        opacity: [0, 1, 0],
-                        scale: [0.3, 1.35, 0.2],
-                      }}
-                      transition={{ duration: 1.05, delay: p.delay, ease: "easeOut" }}
-                      className={`pointer-events-none absolute rounded-full ${p.size} ${p.color}`}
-                    />
-                  ))}
-                </>
-              )}
 
               <div className="relative z-10 w-[min(78vw,280px)] [perspective:1200px]">
                 <motion.div
@@ -655,10 +528,12 @@ export function SummonAnimation({
                           rotateY: 180,
                           scale:
                             currentCard.rarity === "UR"
-                              ? 0.72
+                              ? 0.68
                               : currentCard.rarity === "SSR"
-                                ? 0.78
-                                : 0.86,
+                                ? 0.76
+                                : currentCard.rarity === "SR"
+                                  ? 0.84
+                                  : 0.92,
                         }
                   }
                   animate={
@@ -668,11 +543,12 @@ export function SummonAnimation({
                           rotateY: flippedIn ? 0 : 180,
                           scale: flippedIn
                             ? currentCard.rarity === "UR"
-                              ? [0.72, 1.06, 1]
-                              : currentCard.rarity === "SSR" ||
-                                  currentCard.rarity === "SR"
-                                ? [0.8, 1.03, 1]
-                                : 1
+                              ? [0.68, 1.08, 1]
+                              : currentCard.rarity === "SSR"
+                                ? [0.76, 1.05, 1]
+                                : currentCard.rarity === "SR"
+                                  ? [0.84, 1.03, 1]
+                                  : [0.92, 1]
                             : 0.85,
                         }
                   }
@@ -680,7 +556,7 @@ export function SummonAnimation({
                     duration: prefersReducedMotion
                       ? 0.2
                       : currentCardAura.revealDurationSec,
-                    ease: "easeOut",
+                    ease: [0.16, 1, 0.3, 1],
                   }}
                   style={
                     prefersReducedMotion
@@ -707,7 +583,7 @@ export function SummonAnimation({
                   />
                 </motion.div>
               </div>
-            </div>
+            </motion.div>
 
             <p className="mt-3 text-center text-xs text-slate-400">
               Geser kartu untuk tilt 3D · Ketuk kartu untuk melihat detail
@@ -764,6 +640,28 @@ export function SummonAnimation({
             <h2 className="mb-1.5 text-center text-2xl font-extrabold tracking-tight text-white">
               Hasil Summon ({cards.length} Kartu)
             </h2>
+
+            {(rareCounts.ur > 0 || rareCounts.ssr > 0) && (
+              <div
+                className={`mb-3 inline-flex items-center gap-1.5 rounded-full border px-4 py-1 text-xs font-extrabold tracking-wide shadow-lg ${
+                  rareCounts.ur > 0
+                    ? "border-rose-300/60 bg-gradient-to-r from-rose-500/30 via-amber-400/25 to-cyan-400/30 text-amber-100"
+                    : "border-amber-300/60 bg-gradient-to-r from-amber-500/25 via-yellow-400/20 to-orange-500/25 text-amber-100"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+                <span>
+                  Selamat! Mendapat{" "}
+                  {[
+                    rareCounts.ur > 0 ? `${rareCounts.ur} UR` : null,
+                    rareCounts.ssr > 0 ? `${rareCounts.ssr} SSR` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </div>
+            )}
+
             <p className="mb-4 text-center text-xs text-slate-300">
               Ketuk kartu mana saja untuk preview 3D, balik detail, atau bagikan kartu UR/SSR.
             </p>
@@ -785,41 +683,63 @@ export function SummonAnimation({
                   : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
               }`}
             >
-              {cards.map((card, idx) => (
-                <motion.div
-                  key={`${card.id}-${idx}`}
-                  initial={
-                    prefersReducedMotion
-                      ? { opacity: 0 }
-                      : { opacity: 0, rotateY: 90, scale: 0.9 }
-                  }
-                  animate={
-                    prefersReducedMotion
-                      ? { opacity: 1 }
-                      : { opacity: 1, rotateY: 0, scale: 1 }
-                  }
-                  transition={{
-                    delay: prefersReducedMotion ? 0 : idx * 0.04,
-                    duration: prefersReducedMotion ? 0.15 : 0.32,
-                  }}
-                >
-                  <HoloCard
-                    name={card.name}
-                    series={card.series}
-                    rarity={card.rarity}
-                    imageUrl={card.imageUrl}
-                    description={card.description}
-                    isRateUp={card.isRateUp}
-                    variant="grid"
-                    interactive={false}
-                    statusBadge={card.isNew ? "NEW" : "DUPLICATE"}
-                    dupeRewardText={
-                      card.isDuplicate ? `+${card.convertedPoints} poin` : undefined
+              {cards.map((card, idx) => {
+                const isHighRarity = card.rarity === "UR" || card.rarity === "SSR";
+                return (
+                  <motion.div
+                    key={`${card.id}-${idx}`}
+                    initial={
+                      prefersReducedMotion
+                        ? { opacity: 0 }
+                        : { opacity: 0, rotateY: 90, scale: isHighRarity ? 0.88 : 0.9 }
                     }
-                    onSelect={() => setPreviewCard(toPreviewData(card))}
-                  />
-                </motion.div>
-              ))}
+                    animate={
+                      prefersReducedMotion
+                        ? { opacity: 1 }
+                        : {
+                            opacity: 1,
+                            rotateY: 0,
+                            scale: isHighRarity ? [0.88, 1.04, 1] : 1,
+                          }
+                    }
+                    transition={{
+                      delay: prefersReducedMotion ? 0 : idx * 0.04,
+                      duration: prefersReducedMotion
+                        ? 0.15
+                        : isHighRarity
+                          ? 0.42
+                          : 0.32,
+                    }}
+                    className="relative"
+                  >
+                    {isHighRarity && (
+                      <div
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute -inset-1 -z-10 rounded-2xl blur-md ${
+                          card.rarity === "UR"
+                            ? "bg-gradient-to-tr from-rose-500/40 via-amber-300/30 to-cyan-400/40"
+                            : "bg-gradient-to-tr from-amber-400/35 via-yellow-300/25 to-orange-400/30"
+                        }`}
+                      />
+                    )}
+                    <HoloCard
+                      name={card.name}
+                      series={card.series}
+                      rarity={card.rarity}
+                      imageUrl={card.imageUrl}
+                      description={card.description}
+                      isRateUp={card.isRateUp}
+                      variant="grid"
+                      interactive={false}
+                      statusBadge={card.isNew ? "NEW" : "DUPLICATE"}
+                      dupeRewardText={
+                        card.isDuplicate ? `+${card.convertedPoints} poin` : undefined
+                      }
+                      onSelect={() => setPreviewCard(toPreviewData(card))}
+                    />
+                  </motion.div>
+                );
+              })}
             </div>
 
             <div className="mt-7 flex w-full flex-col items-stretch justify-center gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">

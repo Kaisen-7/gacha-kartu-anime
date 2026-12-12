@@ -37,61 +37,223 @@ export interface HoloCardProps {
 const RARITY_STYLES: Record<
   RarityValue,
   {
-    outerBorder: string;
+    frameThickness: string;
+    innerRadius: string;
+    frameBg: string;
     innerRim: string;
+    innerSecondaryRim: string | null;
     badge: string;
     seriesPill: string;
     glow: string;
+    revealGlow: string;
+    auraRing: string | null;
     stars: number;
     label: string;
     backBg: string;
   }
 > = {
   R: {
-    outerBorder: "border-sky-400/45 bg-slate-900",
-    innerRim: "border-sky-300/20",
+    frameThickness: "p-[2px]",
+    innerRadius: "rounded-[14px]",
+    frameBg: "holo-frame-r",
+    innerRim: "border-sky-200/25",
+    innerSecondaryRim: null,
     badge:
       "border border-sky-300/40 bg-gradient-to-r from-sky-500 to-blue-600 text-white",
     seriesPill: "border-sky-400/25 bg-sky-500/15 text-sky-200",
-    glow: "shadow-lg shadow-sky-950/60",
+    glow: "shadow-md shadow-sky-950/60",
+    revealGlow: "shadow-xl shadow-sky-500/25",
+    auraRing: null,
     stars: 2,
     label: "R",
-    backBg: "from-slate-900 via-slate-900 to-sky-950/70",
+    backBg: "from-slate-900 via-slate-900 to-sky-950/75",
   },
   SR: {
-    outerBorder: "border-purple-400/60 bg-slate-900",
-    innerRim: "border-fuchsia-300/30",
+    frameThickness: "p-[2px]",
+    innerRadius: "rounded-[14px]",
+    frameBg: "holo-frame-sr",
+    innerRim: "border-fuchsia-300/35",
+    innerSecondaryRim: "border-purple-200/15",
     badge:
       "border border-fuchsia-300/45 bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white",
     seriesPill: "border-purple-400/30 bg-purple-500/15 text-purple-200",
-    glow: "shadow-xl shadow-purple-950/60",
+    glow: "shadow-lg shadow-purple-950/65",
+    revealGlow:
+      "shadow-[0_0_24px_rgba(192,132,252,0.32),0_12px_28px_rgba(88,28,135,0.55)]",
+    auraRing: null,
     stars: 3,
     label: "SR",
-    backBg: "from-slate-900 via-purple-950/40 to-slate-950",
+    backBg: "from-slate-900 via-purple-950/45 to-slate-950",
   },
   SSR: {
-    outerBorder: "border-transparent bg-slate-950",
-    innerRim: "border-amber-200/45",
+    frameThickness: "p-[3px]",
+    innerRadius: "rounded-[13px]",
+    frameBg: "holo-gold-border",
+    innerRim: "border-amber-200/55",
+    innerSecondaryRim: "border-amber-100/25",
     badge:
       "border border-amber-200/60 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 text-slate-950",
     seriesPill: "border-amber-400/35 bg-amber-500/15 text-amber-200",
-    glow: "shadow-xl shadow-amber-500/25",
+    glow: "shadow-lg shadow-amber-500/25",
+    revealGlow:
+      "shadow-[0_0_28px_rgba(251,191,36,0.42),0_16px_38px_rgba(180,83,9,0.5)]",
+    auraRing: "ring-2 ring-amber-300/50",
     stars: 4,
     label: "SSR",
-    backBg: "from-slate-900 via-amber-950/35 to-slate-950",
+    backBg: "from-slate-900 via-amber-950/40 to-slate-950",
   },
   UR: {
-    outerBorder: "border-transparent bg-slate-950",
-    innerRim: "border-white/40",
+    frameThickness: "p-[3px]",
+    innerRadius: "rounded-[13px]",
+    frameBg: "holo-prismatic-border",
+    innerRim: "border-white/55",
+    innerSecondaryRim: "border-cyan-200/30",
     badge:
       "border border-white/60 bg-gradient-to-r from-rose-500 via-amber-300 to-cyan-400 text-slate-950",
     seriesPill: "border-rose-400/40 bg-rose-500/20 text-rose-100",
-    glow: "shadow-2xl shadow-rose-500/35",
+    glow: "shadow-lg shadow-rose-500/30",
+    revealGlow:
+      "shadow-[0_0_34px_rgba(244,114,182,0.45),0_0_52px_rgba(56,189,248,0.28),0_18px_42px_rgba(15,23,42,0.75)]",
+    auraRing: "ring-2 ring-rose-300/55",
     stars: 5,
     label: "UR",
-    backBg: "from-slate-950 via-rose-950/45 to-indigo-950/65",
+    backBg: "from-slate-950 via-rose-950/45 to-indigo-950/70",
   },
 };
+
+function RarityCornerOrnaments({
+  rarity,
+  compact,
+}: {
+  rarity: RarityValue;
+  compact: boolean;
+}) {
+  if (rarity === "R") return null;
+
+  if (rarity === "SR") {
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1.5 top-1.5 h-2.5 w-2.5 rounded-tl-[5px] border-l-2 border-t-2 border-fuchsia-300/65"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-tr-[5px] border-r-2 border-t-2 border-fuchsia-300/65"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1.5 left-1.5 h-2.5 w-2.5 rounded-bl-[5px] border-b-2 border-l-2 border-purple-300/60"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-br-[5px] border-b-2 border-r-2 border-purple-300/60"
+        />
+      </>
+    );
+  }
+
+  if (rarity === "SSR") {
+    const cornerSize = compact ? "h-3 w-3" : "h-3.5 w-3.5";
+    return (
+      <>
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-1.5 top-1.5 ${cornerSize} rounded-tl-[5px] border-l-2 border-t-2 border-amber-200/85`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute right-1.5 top-1.5 ${cornerSize} rounded-tr-[5px] border-r-2 border-t-2 border-amber-200/85`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-1.5 left-1.5 ${cornerSize} rounded-bl-[5px] border-b-2 border-l-2 border-amber-300/80`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-1.5 right-1.5 ${cornerSize} rounded-br-[5px] border-b-2 border-r-2 border-amber-300/80`}
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-[5px] top-[5px] h-1.5 w-1.5 rotate-45 bg-amber-100/90"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[5px] top-[5px] h-1.5 w-1.5 rotate-45 bg-amber-100/90"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[5px] left-[5px] h-1.5 w-1.5 rotate-45 bg-amber-200/85"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[5px] right-[5px] h-1.5 w-1.5 rotate-45 bg-amber-200/85"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1 h-[2px] w-12 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-amber-200/85 to-transparent"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1 left-1/2 h-[2px] w-12 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-amber-300/75 to-transparent"
+        />
+      </>
+    );
+  }
+
+  // UR: Prismatic pearl corners + corner gems + crown crest
+  const cornerSize = compact ? "h-3.5 w-3.5" : "h-4 w-4";
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute left-1.5 top-1.5 ${cornerSize} rounded-tl-[6px] border-l-2 border-t-2 border-rose-200/90`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute right-1.5 top-1.5 ${cornerSize} rounded-tr-[6px] border-r-2 border-t-2 border-cyan-200/90`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-1.5 left-1.5 ${cornerSize} rounded-bl-[6px] border-b-2 border-l-2 border-amber-200/90`}
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-1.5 right-1.5 ${cornerSize} rounded-br-[6px] border-b-2 border-r-2 border-fuchsia-200/90`}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-[4px] top-[4px] h-2 w-2 rotate-45 border border-white/80 bg-gradient-to-br from-white via-rose-200 to-cyan-200"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-[4px] top-[4px] h-2 w-2 rotate-45 border border-white/80 bg-gradient-to-br from-white via-cyan-200 to-violet-200"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[4px] left-[4px] h-2 w-2 rotate-45 border border-white/80 bg-gradient-to-br from-white via-amber-200 to-rose-200"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[4px] right-[4px] h-2 w-2 rotate-45 border border-white/80 bg-gradient-to-br from-white via-fuchsia-200 to-cyan-200"
+      />
+      {/* Top Crown Crest */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-0.5 flex -translate-x-1/2 items-center gap-1"
+      >
+        <span className="h-[2px] w-5 rounded-full bg-gradient-to-r from-transparent to-rose-200/90" />
+        <span className="h-2 w-2 rotate-45 border border-white/90 bg-gradient-to-br from-white via-amber-200 to-cyan-300 shadow-sm" />
+        <span className="h-[2px] w-5 rounded-full bg-gradient-to-l from-transparent to-cyan-200/90" />
+      </div>
+      {/* Bottom Prismatic Line */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-1 left-1/2 h-[2px] w-14 -translate-x-1/2 rounded-full bg-gradient-to-r from-transparent via-white/85 to-transparent"
+      />
+    </>
+  );
+}
 
 const TAP_DISTANCE_PX = 8;
 const TAP_DURATION_MS = 300;
@@ -142,10 +304,40 @@ export function HoloCard({
   const glareX = useMotionValue(50);
   const glareY = useMotionValue(50);
 
-  const rotateX = useSpring(rawRotateX, { stiffness: 260, damping: 24 });
-  const rotateY = useSpring(rawRotateY, { stiffness: 260, damping: 24 });
+  const rotateX = useSpring(rawRotateX, {
+    stiffness: 290,
+    damping: 22,
+    mass: 0.85,
+  });
+  const rotateY = useSpring(rawRotateY, {
+    stiffness: 290,
+    damping: 22,
+    mass: 0.85,
+  });
 
-  const glareBackground = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255,255,255,0.44) 0%, rgba(255,215,128,0.2) 28%, rgba(168,85,247,0.15) 52%, transparent 74%)`;
+  const glareBackground = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, ${
+    rarity === "UR"
+      ? "rgba(255,255,255,0.48) 0%, rgba(244,114,182,0.24) 26%, rgba(56,189,248,0.2) 50%, transparent 74%"
+      : rarity === "SSR"
+        ? "rgba(255,252,235,0.48) 0%, rgba(251,191,36,0.24) 30%, rgba(245,158,11,0.14) 54%, transparent 74%"
+        : "rgba(255,255,255,0.34) 0%, rgba(216,180,254,0.18) 34%, transparent 70%"
+  })`;
+
+  const reactiveFoilBackground = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, ${
+    rarity === "UR"
+      ? "rgba(251,113,133,0.34) 0%, rgba(253,224,71,0.26) 22%, rgba(56,189,248,0.28) 46%, rgba(192,132,252,0.24) 68%, transparent 86%"
+      : rarity === "SSR"
+        ? "rgba(254,243,199,0.36) 0%, rgba(251,191,36,0.24) 30%, rgba(245,158,11,0.16) 58%, transparent 82%"
+        : "rgba(240,171,252,0.22) 0%, rgba(192,132,252,0.12) 38%, transparent 72%"
+  })`;
+
+  const edgeSpecularBackground = useMotionTemplate`radial-gradient(120% 90% at ${glareX}% ${glareY}%, ${
+    rarity === "UR"
+      ? "rgba(255,255,255,0.42) 0%, rgba(56,189,248,0.18) 32%, transparent 62%"
+      : rarity === "SSR"
+        ? "rgba(254,243,199,0.42) 0%, rgba(251,191,36,0.16) 32%, transparent 62%"
+        : "rgba(255,255,255,0.28) 0%, rgba(216,180,254,0.12) 30%, transparent 58%"
+  })`;
 
   function toggleFlip() {
     soundManager.playFlip();
@@ -286,14 +478,25 @@ export function HoloCard({
   }
 
   const style = RARITY_STYLES[rarity];
+  const isGrid = variant === "grid";
+  const shouldAnimateFrame = !isGrid && !prefersReducedMotion;
+  const isSrSatinEnabled = rarity === "SR" && !isGrid;
+  const shouldIdleFloat =
+    !isGrid &&
+    isHoloEnabled &&
+    !isActivePointer &&
+    !isFlipped &&
+    !prefersReducedMotion;
   const isActionable = Boolean(flippable || onSelect);
-  const showFrontDescription =
-    variant !== "grid" && Boolean(description) && !flippable;
+  const showFrontDescription = !isGrid && Boolean(description) && !flippable;
 
-  const sizesAttr =
-    variant === "grid"
-      ? "(max-width: 640px) 46vw, (max-width: 1024px) 24vw, 220px"
-      : "(max-width: 640px) 84vw, 340px";
+  const sizesAttr = isGrid
+    ? "(max-width: 640px) 46vw, (max-width: 1024px) 24vw, 220px"
+    : "(max-width: 640px) 84vw, 340px";
+
+  const frameOuterClasses = `${style.frameBg} ${
+    shouldAnimateFrame ? "holo-animate" : ""
+  } ${style.frameThickness} ${isGrid ? style.glow : style.revealGlow}`;
 
   const frameContent = (
     <motion.div
@@ -301,105 +504,167 @@ export function HoloCard({
       transition={
         prefersReducedMotion
           ? { duration: 0.01 }
-          : { type: "spring", stiffness: 240, damping: 24 }
+          : { type: "spring", stiffness: 260, damping: 23 }
       }
       className="preserve-3d relative aspect-[2/3] w-full"
     >
+      {/* Subtle Non-Grid Aura Pulse Ring for SSR / UR */}
+      {!isGrid && style.auraRing && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 rounded-2xl ${style.auraRing} ${
+            shouldAnimateFrame ? "holo-aura-pulse" : "opacity-75"
+          }`}
+        />
+      )}
+
       {/* FRONT FACE */}
       <div
-        className={`backface-hidden relative flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 ${style.outerBorder} ${style.glow}`}
+        className={`backface-hidden relative flex h-full w-full flex-col overflow-hidden rounded-2xl ${frameOuterClasses}`}
       >
-        {/* UR Animated Prismatic Rim */}
-        {rarity === "UR" && (
-          <div
-            aria-hidden="true"
-            className="holo-prismatic-border pointer-events-none absolute inset-0 rounded-2xl bg-[linear-gradient(125deg,#fb7185,#fbbf24,#38bdf8,#a855f7,#fb7185)] p-[2px]"
-          >
-            <div className="h-full w-full rounded-[14px] bg-slate-950" />
-          </div>
-        )}
-
-        {/* SSR Animated Gold Rim */}
-        {rarity === "SSR" && (
-          <div
-            aria-hidden="true"
-            className="holo-gold-border pointer-events-none absolute inset-0 rounded-2xl bg-[linear-gradient(125deg,#fbbf24,#f59e0b,#fde68a,#f59e0b)] p-[2px]"
-          >
-            <div className="h-full w-full rounded-[14px] bg-slate-950" />
-          </div>
-        )}
-
         {/* Artwork Container */}
         <div
-          className={`relative h-full w-full overflow-hidden rounded-[14px] bg-slate-900 ${
-            rarity === "UR" || rarity === "SSR"
-              ? "m-[2px] h-[calc(100%-4px)] w-[calc(100%-4px)]"
-              : ""
-          }`}
+          className={`relative h-full w-full overflow-hidden bg-slate-900 ${style.innerRadius}`}
         >
           <Image
             src={imageUrl}
             alt={`${name} — ${series}`}
             fill
             sizes={sizesAttr}
-            loading={variant !== "grid" ? "eager" : "lazy"}
-            fetchPriority={variant !== "grid" ? "high" : undefined}
+            loading={!isGrid ? "eager" : "lazy"}
+            fetchPriority={!isGrid ? "high" : undefined}
             draggable={false}
             className={`object-cover object-top transition duration-300 ${
-              variant === "grid" ? "hover-zoom-img" : ""
+              isGrid ? "hover-zoom-img" : ""
             }`}
           />
 
-          {/* Inner Rarity Hairline Rim */}
+          {/* Inner Rarity Hairline Rim(s) */}
           <div
+            aria-hidden="true"
             className={`pointer-events-none absolute inset-1.5 rounded-xl border ${style.innerRim}`}
           />
-
-          {/* UR & SSR Corner Ornaments */}
-          {(rarity === "UR" || rarity === "SSR") && (
-            <>
-              <span className="pointer-events-none absolute left-2 top-2 h-2.5 w-2.5 rounded-tl border-l-2 border-t-2 border-amber-200/75" />
-              <span className="pointer-events-none absolute right-2 top-2 h-2.5 w-2.5 rounded-tr border-r-2 border-t-2 border-amber-200/75" />
-              <span className="pointer-events-none absolute bottom-2 left-2 h-2.5 w-2.5 rounded-bl border-b-2 border-l-2 border-amber-200/75" />
-              <span className="pointer-events-none absolute bottom-2 right-2 h-2.5 w-2.5 rounded-br border-b-2 border-r-2 border-amber-200/75" />
-            </>
+          {style.innerSecondaryRim && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute ${
+                rarity === "SR" ? "inset-[7px]" : "inset-[9px]"
+              } rounded-[10px] border ${style.innerSecondaryRim}`}
+            />
           )}
+
+          {/* Rarity Corner Ornaments & Crown Crest */}
+          <RarityCornerOrnaments rarity={rarity} compact={isGrid} />
 
           {/* Bottom Layered Scrim for high text contrast */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-slate-950 via-slate-950/75 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-slate-950/60 to-transparent" />
 
-          {/* Foil & Specular Holo Layers */}
+          {/* Foil & Specular Holo Layers (SSR / UR) */}
           {isHoloEnabled && (
             <>
               <div
+                aria-hidden="true"
                 className={`pointer-events-none absolute inset-0 mix-blend-color-dodge transition-opacity duration-300 ${
                   rarity === "UR"
-                    ? "bg-[linear-gradient(125deg,rgba(244,63,94,0.24),rgba(251,191,36,0.24),rgba(56,189,248,0.26),rgba(168,85,247,0.24))]"
-                    : "bg-[linear-gradient(125deg,rgba(251,191,36,0.22),rgba(245,158,11,0.14),rgba(255,255,255,0.18))]"
+                    ? "bg-[linear-gradient(125deg,rgba(244,63,94,0.26),rgba(251,191,36,0.26),rgba(56,189,248,0.28),rgba(168,85,247,0.26))]"
+                    : "bg-[linear-gradient(125deg,rgba(251,191,36,0.22),rgba(245,158,11,0.14),rgba(255,255,255,0.2))]"
                 } ${isActivePointer ? "opacity-90" : "opacity-45"}`}
               />
 
-              {variant !== "grid" && (
+              {!isGrid && (
                 <div
                   aria-hidden="true"
-                  className="holo-sheen-sweep pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+                  className={`holo-foil-pattern pointer-events-none absolute inset-0 mix-blend-overlay ${
+                    rarity === "UR" ? "opacity-55" : "opacity-40"
+                  }`}
                 />
               )}
 
-              {isInteractive && (
-                <motion.div
-                  style={{ background: glareBackground }}
-                  className={`pointer-events-none absolute inset-0 mix-blend-overlay transition-opacity duration-200 ${
-                    isActivePointer ? "opacity-100" : "opacity-0"
-                  }`}
-                />
+              {!isGrid && !prefersReducedMotion && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className={`${
+                      rarity === "UR"
+                        ? "holo-sheen-sweep-ur"
+                        : "holo-sheen-sweep"
+                    } pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/30 to-transparent`}
+                  />
+                  {rarity === "UR" && (
+                    <div
+                      aria-hidden="true"
+                      style={{ animationDelay: "1.7s" }}
+                      className="holo-sheen-sweep-ur pointer-events-none absolute inset-y-0 w-1/4 bg-gradient-to-r from-transparent via-cyan-200/25 to-transparent"
+                    />
+                  )}
+                </>
+              )}
+
+              {isInteractive && !prefersReducedMotion && (
+                <>
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ background: reactiveFoilBackground }}
+                    className={`pointer-events-none absolute inset-0 mix-blend-color-dodge transition-opacity duration-200 ${
+                      isActivePointer ? "opacity-95" : "opacity-0"
+                    }`}
+                  />
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ background: glareBackground }}
+                    className={`pointer-events-none absolute inset-0 mix-blend-overlay transition-opacity duration-200 ${
+                      isActivePointer ? "opacity-100" : "opacity-0"
+                    }`}
+                  />
+                </>
               )}
             </>
           )}
 
+          {/* SR Subtle Satin Sheen & Soft Glare (Non-Grid Only) */}
+          {isSrSatinEnabled && (
+            <>
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(216,180,254,0.14),rgba(168,85,247,0.06),rgba(255,255,255,0.12))] transition-opacity duration-300 ${
+                  isActivePointer ? "opacity-80" : "opacity-40"
+                }`}
+              />
+              {isInteractive && !prefersReducedMotion && (
+                <>
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ background: reactiveFoilBackground }}
+                    className={`pointer-events-none absolute inset-0 mix-blend-screen transition-opacity duration-200 ${
+                      isActivePointer ? "opacity-75" : "opacity-0"
+                    }`}
+                  />
+                  <motion.div
+                    aria-hidden="true"
+                    style={{ background: glareBackground }}
+                    className={`pointer-events-none absolute inset-0 mix-blend-overlay transition-opacity duration-200 ${
+                      isActivePointer ? "opacity-80" : "opacity-0"
+                    }`}
+                  />
+                </>
+              )}
+            </>
+          )}
+
+          {/* Edge Specular Rim Reflection on Tilt (Non-Grid Interactive) */}
+          {showTilt && (
+            <motion.div
+              aria-hidden="true"
+              style={{ background: edgeSpecularBackground }}
+              className={`pointer-events-none absolute inset-0 rounded-[inherit] mix-blend-soft-light transition-opacity duration-200 ${
+                isActivePointer ? "opacity-85" : "opacity-0"
+              }`}
+            />
+          )}
+
           {/* Top Slot: Non-overlapping Badges */}
-          <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1.5 sm:inset-x-2.5 sm:top-2.5">
+          <div className="absolute inset-x-2.5 top-2.5 flex items-start justify-between gap-1.5 sm:inset-x-3 sm:top-3">
             <div className="flex flex-col items-start gap-1">
               <span
                 className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-extrabold tracking-wider shadow ${style.badge}`}
@@ -481,80 +746,86 @@ export function HoloCard({
       {flippable && (
         <div
           style={{ transform: "rotateY(180deg)" }}
-          className={`backface-hidden absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border-2 bg-gradient-to-br p-4 shadow-2xl ${style.outerBorder} ${style.backBg}`}
+          className={`backface-hidden absolute inset-0 flex flex-col overflow-hidden rounded-2xl ${frameOuterClasses}`}
         >
-          {rarity === "UR" && (
+          <div
+            className={`relative flex h-full w-full flex-col justify-between overflow-hidden bg-gradient-to-br p-4 ${style.innerRadius} ${style.backBg}`}
+          >
+            {/* Inner Rarity Hairline Rim(s) & Ornaments matching Front Face */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-rose-400/70"
+              className={`pointer-events-none absolute inset-1.5 rounded-xl border ${style.innerRim}`}
             />
-          )}
-          {rarity === "SSR" && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-amber-400/70"
-            />
-          )}
+            {style.innerSecondaryRim && (
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute ${
+                  rarity === "SR" ? "inset-[7px]" : "inset-[9px]"
+                } rounded-[10px] border ${style.innerSecondaryRim}`}
+              />
+            )}
+            <RarityCornerOrnaments rarity={rarity} compact={isGrid} />
 
-          <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-            <span
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-extrabold tracking-wider ${style.badge}`}
-            >
-              {style.label}
-            </span>
-            <div className="flex items-center gap-1.5">
-              {isRateUp && (
-                <span className="rounded-md bg-rose-500/85 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
-                  Rate Up
-                </span>
-              )}
-              {typeof quantity === "number" && quantity > 0 && (
-                <span className="rounded-md border border-white/20 bg-slate-950/80 px-2 py-0.5 text-xs font-bold text-amber-300">
-                  x{quantity}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto py-2">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Detail Karakter
-              </p>
-              <h3 className="mt-0.5 text-lg font-extrabold text-white">
-                {name}
-              </h3>
+            <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
               <span
-                className={`mt-1 inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${style.seriesPill}`}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-extrabold tracking-wider ${style.badge}`}
               >
-                {series}
+                {style.label}
               </span>
-            </div>
-
-            <p className="text-xs leading-relaxed text-slate-200">
-              {description ||
-                "Karakter koleksi anime eksklusif dengan sertifikat keaslian RNG server."}
-            </p>
-
-            {(statusBadge || dupeRewardText) && (
-              <div className="rounded-xl border border-white/10 bg-slate-950/60 p-2.5 text-xs">
-                {statusBadge === "NEW" && (
-                  <p className="font-bold text-emerald-300">
-                    Kartu Baru Ditambahkan ke Koleksi!
-                  </p>
+              <div className="flex items-center gap-1.5">
+                {isRateUp && (
+                  <span className="rounded-md bg-rose-500/85 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                    Rate Up
+                  </span>
                 )}
-                {statusBadge === "DUPLICATE" && (
-                  <p className="font-bold text-amber-300">
-                    Duplikat Dikonversi {dupeRewardText ? `(${dupeRewardText})` : ""}
-                  </p>
+                {typeof quantity === "number" && quantity > 0 && (
+                  <span className="rounded-md border border-white/20 bg-slate-950/80 px-2 py-0.5 text-xs font-bold text-amber-300">
+                    x{quantity}
+                  </span>
                 )}
               </div>
-            )}
-          </div>
+            </div>
 
-          <div className="relative z-10 flex items-center justify-center gap-1.5 border-t border-white/10 pt-2.5 text-[11px] font-medium text-slate-400">
-            <RotateCw className="h-3.5 w-3.5" />
-            <span>Ketuk kartu untuk melihat sisi depan</span>
+            <div className="relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto py-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Detail Karakter
+                </p>
+                <h3 className="mt-0.5 text-lg font-extrabold text-white">
+                  {name}
+                </h3>
+                <span
+                  className={`mt-1 inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${style.seriesPill}`}
+                >
+                  {series}
+                </span>
+              </div>
+
+              <p className="text-xs leading-relaxed text-slate-200">
+                {description ||
+                  "Karakter koleksi anime eksklusif dengan sertifikat keaslian RNG server."}
+              </p>
+
+              {(statusBadge || dupeRewardText) && (
+                <div className="rounded-xl border border-white/10 bg-slate-950/60 p-2.5 text-xs">
+                  {statusBadge === "NEW" && (
+                    <p className="font-bold text-emerald-300">
+                      Kartu Baru Ditambahkan ke Koleksi!
+                    </p>
+                  )}
+                  {statusBadge === "DUPLICATE" && (
+                    <p className="font-bold text-amber-300">
+                      Duplikat Dikonversi {dupeRewardText ? `(${dupeRewardText})` : ""}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="relative z-10 flex items-center justify-center gap-1.5 border-t border-white/10 pt-2.5 text-[11px] font-medium text-slate-400">
+              <RotateCw className="h-3.5 w-3.5" />
+              <span>Ketuk kartu untuk melihat sisi depan</span>
+            </div>
           </div>
         </div>
       )}
@@ -562,7 +833,9 @@ export function HoloCard({
   );
 
   return (
-    <div className={`[perspective:1000px] ${className}`}>
+    <div
+      className={`[perspective:1000px] ${isGrid ? "holo-card-grid" : ""} ${className}`}
+    >
       <div
         role={isActionable ? "button" : undefined}
         tabIndex={isActionable ? 0 : undefined}
@@ -582,20 +855,24 @@ export function HoloCard({
           isInteractive ? "touch-none" : "touch-pan-y"
         } ${isActionable ? "cursor-pointer" : ""}`}
       >
-        {showTilt ? (
-          <motion.div
-            ref={cardRef}
-            style={{
-              rotateX,
-              rotateY,
-              transformStyle: "preserve-3d",
-            }}
-          >
-            {frameContent}
-          </motion.div>
-        ) : (
-          <div ref={cardRef}>{frameContent}</div>
-        )}
+        <div className={shouldIdleFloat ? "holo-idle-float" : undefined}>
+          {showTilt ? (
+            <motion.div
+              ref={cardRef}
+              animate={{ scale: isActivePointer ? 1.02 : 1 }}
+              transition={{ type: "spring", stiffness: 320, damping: 26 }}
+              style={{
+                rotateX,
+                rotateY,
+                transformStyle: "preserve-3d",
+              }}
+            >
+              {frameContent}
+            </motion.div>
+          ) : (
+            <div ref={cardRef}>{frameContent}</div>
+          )}
+        </div>
       </div>
     </div>
   );
