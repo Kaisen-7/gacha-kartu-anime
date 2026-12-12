@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { PwaRegister } from "@/components/ui/PwaRegister";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,9 +15,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "AnimeCard Gacha",
   title: "AnimeCard Gacha — Koleksi Kartu Anime",
   description:
     "Website gacha kartu anime dengan RNG server-side, sistem pity 50/50, animasi summon, dan kartu holografik 3D.",
+  appleWebApp: {
+    capable: true,
+    title: "AnimeGacha",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#020617",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -26,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-slate-950 text-slate-100">
+        <PwaRegister />
         {children}
         <footer className="border-t border-white/10 bg-slate-950 text-slate-400">
           <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 text-xs md:flex-row md:items-center md:justify-between">

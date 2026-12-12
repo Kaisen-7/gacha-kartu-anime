@@ -8,6 +8,7 @@ import {
   useMotionValue,
   useReducedMotion,
   useSpring,
+  useTransform,
 } from "motion/react";
 import { RotateCw, Sparkles, Star } from "lucide-react";
 import type { RarityValue } from "@/lib/gacha-rates";
@@ -258,6 +259,23 @@ function RarityCornerOrnaments({
 const TAP_DISTANCE_PX = 8;
 const TAP_DURATION_MS = 300;
 
+const UR_MICRO_SPARKLES: ReadonlyArray<{
+  top: string;
+  left: string;
+  size: number;
+  delay: string;
+  duration: string;
+  tint: string;
+}> = [
+  { top: "14%", left: "16%", size: 9, delay: "0s", duration: "2.8s", tint: "bg-white" },
+  { top: "22%", left: "82%", size: 11, delay: "0.7s", duration: "3.2s", tint: "bg-cyan-200" },
+  { top: "38%", left: "11%", size: 8, delay: "1.3s", duration: "2.6s", tint: "bg-rose-200" },
+  { top: "46%", left: "88%", size: 10, delay: "0.4s", duration: "3.5s", tint: "bg-amber-200" },
+  { top: "62%", left: "18%", size: 9, delay: "1.9s", duration: "3.0s", tint: "bg-fuchsia-200" },
+  { top: "68%", left: "79%", size: 8, delay: "1.1s", duration: "2.9s", tint: "bg-white" },
+  { top: "30%", left: "68%", size: 7, delay: "2.2s", duration: "3.3s", tint: "bg-amber-100" },
+];
+
 /**
  * Touch-first 2-sided anime gacha card with rarity-tiered frames, 3D drag tilt,
  * tap-to-flip, and lightweight mobile-friendly grid rendering.
@@ -314,6 +332,13 @@ export function HoloCard({
     damping: 22,
     mass: 0.85,
   });
+
+  // Multi-layer parallax offsets for UR non-grid (reveal / preview)
+  // Artwork shifts opposite to tilt (±6px); foil & particles shift with tilt (±10px)
+  const urArtParallaxX = useTransform(rotateY, [-20, 20], [6, -6]);
+  const urArtParallaxY = useTransform(rotateX, [-20, 20], [-6, 6]);
+  const urFoilParallaxX = useTransform(rotateY, [-20, 20], [-10, 10]);
+  const urFoilParallaxY = useTransform(rotateX, [-20, 20], [10, -10]);
 
   const glareBackground = useMotionTemplate`radial-gradient(circle at ${glareX}% ${glareY}%, ${
     rarity === "UR"
@@ -480,6 +505,8 @@ export function HoloCard({
   const style = RARITY_STYLES[rarity];
   const isGrid = variant === "grid";
   const shouldAnimateFrame = !isGrid && !prefersReducedMotion;
+  const isUrAnimatedDepth = rarity === "UR" && !isGrid && !prefersReducedMotion;
+  const isUrParallaxTilt = isUrAnimatedDepth && showTilt;
   const isSrSatinEnabled = rarity === "SR" && !isGrid;
   const shouldIdleFloat =
     !isGrid &&
@@ -526,18 +553,40 @@ export function HoloCard({
         <div
           className={`relative h-full w-full overflow-hidden bg-slate-900 ${style.innerRadius}`}
         >
-          <Image
-            src={imageUrl}
-            alt={`${name} — ${series}`}
-            fill
-            sizes={sizesAttr}
-            loading={!isGrid ? "eager" : "lazy"}
-            fetchPriority={!isGrid ? "high" : undefined}
-            draggable={false}
-            className={`object-cover object-top transition duration-300 ${
-              isGrid ? "hover-zoom-img" : ""
-            }`}
-          />
+          {isUrParallaxTilt ? (
+            <motion.div
+              style={{
+                x: urArtParallaxX,
+                y: urArtParallaxY,
+                scale: 1.06,
+              }}
+              className="absolute inset-0 will-change-transform"
+            >
+              <Image
+                src={imageUrl}
+                alt={`${name} — ${series}`}
+                fill
+                sizes={sizesAttr}
+                loading="eager"
+                fetchPriority="high"
+                draggable={false}
+                className="object-cover object-top"
+              />
+            </motion.div>
+          ) : (
+            <Image
+              src={imageUrl}
+              alt={`${name} — ${series}`}
+              fill
+              sizes={sizesAttr}
+              loading={!isGrid ? "eager" : "lazy"}
+              fetchPriority={!isGrid ? "high" : undefined}
+              draggable={false}
+              className={`object-cover object-top transition duration-300 ${
+                isGrid ? "hover-zoom-img" : ""
+              }`}
+            />
+          )}
 
           {/* Inner Rarity Hairline Rim(s) */}
           <div
@@ -573,10 +622,47 @@ export function HoloCard({
               />
 
               {!isGrid && (
+                isUrParallaxTilt ? (
+                  <motion.div
+                    aria-hidden="true"
+                    style={{
+                      x: urFoilParallaxX,
+                      y: urFoilParallaxY,
+                    }}
+                    className="pointer-events-none absolute -inset-3.5 will-change-transform"
+                  >
+                    <div className="holo-foil-pattern absolute inset-0 opacity-60 mix-blend-overlay" />
+                    <div className="ur-prismatic-lines absolute inset-0 opacity-75 mix-blend-color-dodge" />
+                    {UR_MICRO_SPARKLES.map((sp, idx) => (
+                      <span
+                        key={idx}
+                        style={{
+                          top: sp.top,
+                          left: sp.left,
+                          width: sp.size,
+                          height: sp.size,
+                          animationDelay: sp.delay,
+                          animationDuration: sp.duration,
+                        }}
+                        className={`ur-micro-sparkle summon-star-4 absolute ${sp.tint} shadow-[0_0_8px_rgba(255,255,255,0.9)]`}
+                      />
+                    ))}
+                  </motion.div>
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className={`holo-foil-pattern pointer-events-none absolute inset-0 mix-blend-overlay ${
+                      rarity === "UR" ? "opacity-55" : "opacity-40"
+                    }`}
+                  />
+                )
+              )}
+
+              {isUrAnimatedDepth && (
                 <div
                   aria-hidden="true"
-                  className={`holo-foil-pattern pointer-events-none absolute inset-0 mix-blend-overlay ${
-                    rarity === "UR" ? "opacity-55" : "opacity-40"
+                  className={`ur-edge-refraction pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-200 ${
+                    isActivePointer ? "opacity-100" : "opacity-65"
                   }`}
                 />
               )}
