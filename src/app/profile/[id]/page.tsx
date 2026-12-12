@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowLeft, Lock, UserX } from "lucide-react";
+import { FollowButton } from "@/components/gacha/FollowButton";
 import {
   PublicProfileView,
   type PublicProfileData,
@@ -10,6 +11,7 @@ import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import { getServerSession } from "@/lib/auth";
 import { buildActiveBannerWhere } from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
+import { getProfileFollowMeta } from "@/lib/follow";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
 import {
@@ -35,6 +37,8 @@ async function ProfileContent({
   let notFound = false;
   let isPrivateBlocked = false;
   let isOwner = false;
+  let isFollowingTarget = false;
+  let privateTargetId: string | null = null;
   let profileData: PublicProfileData | null = null;
   let dbOffline = false;
 
@@ -97,30 +101,51 @@ async function ProfileContent({
       isOwner = viewerId === targetUser.id;
       if (!targetUser.isProfilePublic && !isOwner) {
         isPrivateBlocked = true;
-      } else {
-        const [ownedCards, catalogCards, seriesClaims, activeBannerCards] =
-          await Promise.all([
-            prisma.userCard.findMany({
-              where: { userId: targetUser.id },
-              include: { card: true },
-            }),
-            prisma.card.findMany({
-              select: {
-                id: true,
-                series: true,
-                rarity: true,
-                isLimited: true,
+        privateTargetId = targetUser.id;
+        if (viewerId) {
+          const existingFollow = await prisma.userFollow.findUnique({
+            where: {
+              followerId_followingId: {
+                followerId: viewerId,
+                followingId: targetUser.id,
               },
-            }),
-            prisma.userSeriesSetClaim.findMany({
-              where: { userId: targetUser.id },
-              select: { seriesName: true },
-            }),
-            prisma.bannerCard.findMany({
-              where: { banner: buildActiveBannerWhere(now) },
-              select: { cardId: true },
-            }),
-          ]);
+            },
+            select: { id: true },
+          });
+          isFollowingTarget = Boolean(existingFollow);
+        }
+      } else {
+        const [
+          ownedCards,
+          catalogCards,
+          seriesClaims,
+          activeBannerCards,
+          followMeta,
+        ] = await Promise.all([
+          prisma.userCard.findMany({
+            where: { userId: targetUser.id },
+            include: { card: true },
+          }),
+          prisma.card.findMany({
+            select: {
+              id: true,
+              series: true,
+              rarity: true,
+              isLimited: true,
+            },
+          }),
+          prisma.userSeriesSetClaim.findMany({
+            where: { userId: targetUser.id },
+            select: { seriesName: true },
+          }),
+          prisma.bannerCard.findMany({
+            where: { banner: buildActiveBannerWhere(now) },
+            select: { cardId: true },
+          }),
+          getProfileFollowMeta(viewerId, targetUser.id),
+        ]);
+
+        isFollowingTarget = followMeta.isFollowing;
 
         const evaluatedSets = evaluateSeriesSets(
           catalogCards.map((c) => ({
@@ -173,6 +198,7 @@ async function ProfileContent({
           isProfilePublic: targetUser.isProfilePublic,
           profileBio: targetUser.profileBio,
           longestStreak: targetUser.longestStreak,
+          followerCount: followMeta.followerCount,
           stats: {
             uniqueCards: ownedCards.length,
             totalCatalogCards: Math.max(totalCatalogCards, 1),
@@ -235,9 +261,25 @@ async function ProfileContent({
             <p className="mt-2 text-sm text-slate-400">
               Pemilik akun ini belum mengaktifkan mode Profil Publik.
             </p>
+            {privateTargetId && isFollowingTarget && (
+              <div className="mt-5">
+                <FollowButton
+                  targetUserId={privateTargetId}
+                  initialIsFollowing={true}
+                  unfollowOnly={true}
+                />
+              </div>
+            )}
           </div>
         ) : profileData ? (
-          <PublicProfileView profile={profileData} isOwner={isOwner} />
+          <PublicProfileView
+            profile={profileData}
+            isOwner={isOwner}
+            canFollow={Boolean(
+              viewerId && !isOwner && profileData.isProfilePublic
+            )}
+            initialIsFollowing={isFollowingTarget}
+          />
         ) : null}
       </main>
     </>

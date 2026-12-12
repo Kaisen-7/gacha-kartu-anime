@@ -13,7 +13,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { RarityValue } from "@/lib/gacha-rates";
+import type { LuckStatsResult } from "@/lib/luck-stats";
 import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
+import { LuckMeterPanel } from "./LuckMeterPanel";
 
 export interface PullHistoryEntryDTO {
   id: string;
@@ -40,6 +42,7 @@ export interface PullHistoryListProps {
     srCount: number;
     uniqueCards: number;
   };
+  luckStats?: LuckStatsResult;
   totalCatalogCards: number;
   pagination: {
     page: number;
@@ -88,6 +91,7 @@ export function PullHistoryList({
   entries,
   banners,
   stats,
+  luckStats,
   totalCatalogCards,
   pagination,
   activeFilters,
@@ -216,6 +220,9 @@ export function PullHistoryList({
           </div>
         </div>
       </div>
+
+      {/* Personal Luck Meter & Analytics */}
+      {luckStats && <LuckMeterPanel stats={luckStats} />}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/75 p-4">

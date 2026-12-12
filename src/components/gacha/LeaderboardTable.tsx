@@ -1,17 +1,24 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Crown,
   ExternalLink,
   Flame,
   Layers,
+  Loader2,
   Lock,
   Medal,
   Sparkles,
   Star,
   Trophy,
+  UserMinus,
+  Users,
 } from "lucide-react";
+import { toggleFollowUser } from "@/actions/follow";
+import type { FollowedPublicProfileDTO } from "@/lib/follow";
 import type { LeaderboardEntryDTO } from "@/lib/leaderboard";
 
 export interface LeaderboardTableProps {
@@ -19,6 +26,8 @@ export interface LeaderboardTableProps {
   viewerEntry: LeaderboardEntryDTO | null;
   totalCatalogCards: number;
   totalRankedPlayers: number;
+  followedProfiles?: FollowedPublicProfileDTO[];
+  isAuthenticated?: boolean;
 }
 
 function getPodiumStyle(rank: number): {
@@ -48,33 +57,242 @@ export function LeaderboardTable({
   viewerEntry,
   totalCatalogCards,
   totalRankedPlayers,
+  followedProfiles = [],
+  isAuthenticated = false,
 }: LeaderboardTableProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<"all" | "following">("all");
+  const [followedList, setFollowedList] =
+    useState<FollowedPublicProfileDTO[]>(followedProfiles);
+  const [unfollowingId, setUnfollowingId] = useState<string | null>(null);
+  const [followError, setFollowError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
   const podium = entries.slice(0, 3);
   const catalogDenom = Math.max(totalCatalogCards, 1);
 
-  if (entries.length === 0) {
-    return (
-      <div className="rounded-3xl border border-white/10 bg-slate-900/75 p-10 text-center">
-        <Trophy className="mx-auto mb-3 h-10 w-10 text-amber-300" />
-        <h2 className="text-xl font-bold text-white">
-          Belum Ada Kolektor di Peringkat
-        </h2>
-        <p className="mt-2 text-sm text-slate-400">
-          Jadilah kolektor pertama yang mengisi peringkat dengan melakukan summon
-          di halaman Gacha!
-        </p>
-        <Link
-          href="/gacha"
-          className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-5 py-2 text-xs font-bold text-white"
-        >
-          Mulai Summon
-        </Link>
-      </div>
-    );
+  function handleUnfollowFriend(targetUserId: string) {
+    if (unfollowingId) return;
+    setUnfollowingId(targetUserId);
+    setFollowError(null);
+
+    startTransition(async () => {
+      const res = await toggleFollowUser(targetUserId);
+      setUnfollowingId(null);
+      if (!res.ok) {
+        setFollowError(res.error);
+        return;
+      }
+      if (!res.isFollowing) {
+        setFollowedList((prev) =>
+          prev.filter((item) => item.userId !== targetUserId)
+        );
+      }
+      router.refresh();
+    });
   }
 
   return (
     <div className="space-y-6">
+      {/* Tab Switcher: Semua Kolektor vs Teman Diikuti */}
+      <div
+        role="tablist"
+        aria-label="Filter Peringkat Kolektor"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/75 p-1.5"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "all"}
+          data-testid="leaderboard-tab-all"
+          onClick={() => setActiveTab("all")}
+          className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:min-h-[38px] sm:flex-initial ${
+            activeTab === "all"
+              ? "bg-white text-slate-950 shadow"
+              : "text-slate-300 hover:bg-white/5 hover:text-white"
+          }`}
+        >
+          <Trophy className="h-4 w-4" />
+          <span>Semua Kolektor</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "following"}
+          data-testid="leaderboard-tab-following"
+          onClick={() => setActiveTab("following")}
+          className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition sm:min-h-[38px] sm:flex-initial ${
+            activeTab === "following"
+              ? "bg-white text-slate-950 shadow"
+              : "text-slate-300 hover:bg-white/5 hover:text-white"
+          }`}
+        >
+          <Users className="h-4 w-4" />
+          <span>Teman Diikuti</span>
+          {isAuthenticated && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                activeTab === "following"
+                  ? "bg-slate-900 text-white"
+                  : "bg-white/10 text-slate-200"
+              }`}
+            >
+              {followedList.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeTab === "following" ? (
+        <div
+          role="tabpanel"
+          data-testid="leaderboard-following-panel"
+          className="space-y-4"
+        >
+          {followError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-400/35 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-200"
+            >
+              {followError}
+            </div>
+          )}
+
+          {!isAuthenticated ? (
+            <div className="rounded-3xl border border-white/10 bg-slate-900/75 p-8 text-center sm:p-10">
+              <Users className="mx-auto mb-3 h-10 w-10 text-indigo-300" />
+              <h2 className="text-lg font-bold text-white sm:text-xl">
+                Masuk untuk Melihat Teman yang Diikuti
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+                Ikuti profil publik kolektor lain untuk membandingkan koleksi
+                dan mengunjungi showcase mereka dengan cepat di sini.
+              </p>
+              <Link
+                href="/login?from=leaderboard"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-5 py-2 text-xs font-bold text-white shadow transition hover:brightness-110"
+              >
+                Masuk Sekarang
+              </Link>
+            </div>
+          ) : followedList.length === 0 ? (
+            <div className="rounded-3xl border border-white/10 bg-slate-900/75 p-8 text-center sm:p-10">
+              <Users className="mx-auto mb-3 h-10 w-10 text-slate-400" />
+              <h2 className="text-lg font-bold text-white sm:text-xl">
+                Belum Ada Teman Publik yang Diikuti
+              </h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+                Buka profil publik kolektor dari tab &ldquo;Semua
+                Kolektor&rdquo; lalu tekan tombol <strong>Ikuti</strong>.
+                Kolektor yang mengubah profilnya ke privat otomatis tidak
+                ditampilkan di sini.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveTab("all")}
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2 text-xs font-bold text-white transition hover:bg-white/10"
+              >
+                Jelajahi Semua Kolektor
+              </button>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {followedList.map((friend, idx) => {
+                const pct = Math.min(
+                  100,
+                  Math.round((friend.uniqueCards / catalogDenom) * 100)
+                );
+                const isRemoving = unfollowingId === friend.userId;
+
+                return (
+                  <div
+                    key={friend.userId}
+                    data-testid={`followed-card-${friend.userId}`}
+                    className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/80 p-4 shadow-lg"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 font-mono text-xs font-extrabold text-indigo-200">
+                          #{idx + 1} Teman
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                          <Users className="h-3 w-3" />
+                          {friend.followerCount.toLocaleString("id-ID")}{" "}
+                          Pengikut
+                        </span>
+                      </div>
+
+                      <h2 className="truncate text-base font-extrabold text-white">
+                        {friend.displayName}
+                      </h2>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-300">
+                        <span className="inline-flex items-center gap-1 font-bold text-white">
+                          <Layers className="h-3.5 w-3.5 text-indigo-300" />
+                          {friend.uniqueCards}/{catalogDenom} ({pct}%)
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-rose-300">
+                          <Crown className="h-3.5 w-3.5" />
+                          {friend.uniqueUr} UR
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-amber-300">
+                          <Star className="h-3.5 w-3.5" />
+                          {friend.uniqueSsr} SSR
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-orange-300">
+                          <Flame className="h-3.5 w-3.5" />
+                          {friend.longestStreak}h
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                      <Link
+                        href={friend.profileHref}
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 sm:min-h-[36px]"
+                      >
+                        Showcase <ExternalLink className="h-3 w-3" />
+                      </Link>
+                      <button
+                        type="button"
+                        disabled={isRemoving}
+                        onClick={() => handleUnfollowFriend(friend.userId)}
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-rose-400/40 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-50 sm:min-h-[36px]"
+                      >
+                        {isRemoving ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <UserMinus className="h-3.5 w-3.5" />
+                        )}
+                        <span>Berhenti</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : entries.length === 0 ? (
+        <div className="rounded-3xl border border-white/10 bg-slate-900/75 p-10 text-center">
+          <Trophy className="mx-auto mb-3 h-10 w-10 text-amber-300" />
+          <h2 className="text-xl font-bold text-white">
+            Belum Ada Kolektor di Peringkat
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">
+            Jadilah kolektor pertama yang mengisi peringkat dengan melakukan
+            summon di halaman Gacha!
+          </p>
+          <Link
+            href="/gacha"
+            className="mt-5 inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-5 py-2 text-xs font-bold text-white"
+          >
+            Mulai Summon
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-6">
       {/* Viewer Rank Banner */}
       {viewerEntry && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-400/40 bg-indigo-500/10 px-4 py-3.5 text-xs sm:text-sm">
@@ -327,6 +545,8 @@ export function LeaderboardTable({
           </Link>
         </div>
       </div>
+        </div>
+      )}
     </div>
   );
 }

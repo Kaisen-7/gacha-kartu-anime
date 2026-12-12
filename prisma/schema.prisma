@@ -44,6 +44,8 @@ model User {
   seriesSetClaims     UserSeriesSetClaim[]
   loginCalendarClaims UserLoginCalendarClaim[]
   sharedPulls         SharedPull[]
+  following           UserFollow[]             @relation("UserFollowing")
+  followers           UserFollow[]             @relation("UserFollowers")
 }
 
 model Session {
@@ -250,6 +252,20 @@ model UserLoginCalendarClaim {
   @@unique([userId, wibDateKey])
   @@unique([userId, cycleNumber, dayIndex])
   @@index([userId, cycleNumber])
+}
+
+model UserFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("UserFollowing", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("UserFollowers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
 }
 
 model PullRateLimit {

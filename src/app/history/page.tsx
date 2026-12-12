@@ -5,6 +5,7 @@ import { getServerSession } from "@/lib/auth";
 import { buildStartedBannerWhere } from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
+import { computeLuckStats, type LuckStatsResult } from "@/lib/luck-stats";
 import { prisma } from "@/lib/prisma";
 import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import {
@@ -53,6 +54,15 @@ async function HistoryContent({
   let uniqueCards = 0;
   let totalCatalogCards = 0;
   let totalFiltered = 0;
+  let luckStats: LuckStatsResult = computeLuckStats({
+    totalPulls: 0,
+    urCount: 0,
+    ssrCount: 0,
+    srCount: 0,
+    urPositions: [],
+    topSeries: [],
+    topBanners: [],
+  });
   let dbOffline = false;
 
   const now = new Date();
@@ -74,6 +84,9 @@ async function HistoryContent({
       allSrCount,
       distinctPulledCards,
       catalogCount,
+      topSeriesRows,
+      topBannerRows,
+      urPositionRows,
     ] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
@@ -115,6 +128,38 @@ async function HistoryContent({
         distinct: ["cardId"],
       }),
       prisma.card.count(),
+      prisma.$queryRaw<Array<{ series: string; count: number }>>`
+        SELECT c.series, COUNT(ph.id)::int AS count
+        FROM "PullHistory" ph
+        INNER JOIN "Card" c ON c.id = ph."cardId"
+        WHERE ph."userId" = ${userId}
+        GROUP BY c.series
+        ORDER BY count DESC, c.series ASC
+        LIMIT 3
+      `,
+      prisma.$queryRaw<
+        Array<{ bannerId: string; bannerTitle: string; count: number }>
+      >`
+        SELECT b.id AS "bannerId", b.title AS "bannerTitle", COUNT(ph.id)::int AS count
+        FROM "PullHistory" ph
+        INNER JOIN "Banner" b ON b.id = ph."bannerId"
+        WHERE ph."userId" = ${userId}
+        GROUP BY b.id, b.title
+        ORDER BY count DESC, b.title ASC
+        LIMIT 3
+      `,
+      prisma.$queryRaw<Array<{ pos: number }>>`
+        SELECT numbered.pos::int AS pos
+        FROM (
+          SELECT
+            ph.rarity,
+            ROW_NUMBER() OVER (ORDER BY ph."createdAt" ASC, ph.id ASC) AS pos
+          FROM "PullHistory" ph
+          WHERE ph."userId" = ${userId}
+        ) numbered
+        WHERE numbered.rarity = 'UR'
+        ORDER BY numbered.pos ASC
+      `,
     ]);
 
     if (user) {
@@ -145,6 +190,22 @@ async function HistoryContent({
     srCount = allSrCount;
     uniqueCards = distinctPulledCards.length;
     totalCatalogCards = catalogCount;
+    luckStats = computeLuckStats({
+      totalPulls: allPullsCount,
+      urCount: allUrCount,
+      ssrCount: allSsrCount,
+      srCount: allSrCount,
+      urPositions: urPositionRows.map((row) => Number(row.pos)),
+      topSeries: topSeriesRows.map((row) => ({
+        series: row.series,
+        count: Number(row.count),
+      })),
+      topBanners: topBannerRows.map((row) => ({
+        bannerId: row.bannerId,
+        bannerTitle: row.bannerTitle,
+        count: Number(row.count),
+      })),
+    });
 
     entries = historyRows.map((row) => ({
       id: row.id,
@@ -199,6 +260,7 @@ async function HistoryContent({
             entries={entries}
             banners={banners}
             stats={{ totalPulls, urCount, ssrCount, srCount, uniqueCards }}
+            luckStats={luckStats}
             totalCatalogCards={totalCatalogCards}
             pagination={{
               page: safePage,

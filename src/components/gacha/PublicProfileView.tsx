@@ -11,11 +11,13 @@ import {
   Lock,
   Sparkles,
   Star,
+  Users,
 } from "lucide-react";
 import {
   CardPreviewModal,
   type CardPreviewData,
 } from "@/components/gacha/CardPreviewModal";
+import { FollowButton } from "@/components/gacha/FollowButton";
 import { HoloCard } from "@/components/gacha/HoloCard";
 import type { RarityValue } from "@/lib/gacha-rates";
 import type { CompletedSeriesBadge } from "@/lib/series-sets";
@@ -37,6 +39,7 @@ export interface PublicProfileData {
   isProfilePublic: boolean;
   profileBio: string | null;
   longestStreak: number;
+  followerCount?: number;
   stats: {
     uniqueCards: number;
     totalCatalogCards: number;
@@ -51,13 +54,20 @@ export interface PublicProfileData {
 export interface PublicProfileViewProps {
   profile: PublicProfileData;
   isOwner: boolean;
+  canFollow?: boolean;
+  initialIsFollowing?: boolean;
 }
 
 export function PublicProfileView({
   profile,
   isOwner,
+  canFollow = false,
+  initialIsFollowing = false,
 }: PublicProfileViewProps) {
   const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
+  const [followerCount, setFollowerCount] = useState(
+    profile.followerCount ?? 0
+  );
   const initial = profile.displayName.trim().slice(0, 1).toUpperCase() || "K";
   const completedBadges = profile.completedSeriesBadges ?? [];
 
@@ -91,6 +101,15 @@ export function PublicProfileView({
                     Privat (Hanya Anda)
                   </span>
                 )}
+                {profile.isProfilePublic && (
+                  <span
+                    data-testid="profile-follower-count"
+                    className="inline-flex items-center gap-1 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-bold text-indigo-200"
+                  >
+                    <Users className="h-3 w-3" />
+                    {followerCount.toLocaleString("id-ID")} Pengikut
+                  </span>
+                )}
               </div>
               <p className="mt-1 break-words text-sm text-slate-300">
                 {profile.profileBio ||
@@ -99,14 +118,22 @@ export function PublicProfileView({
             </div>
           </div>
 
-          {isOwner && (
+          {isOwner ? (
             <Link
               href="/inventory"
               className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-bold text-white transition hover:bg-white/10 sm:w-auto"
             >
               Atur Showcase di Inventaris
             </Link>
-          )}
+          ) : canFollow && profile.isProfilePublic ? (
+            <FollowButton
+              targetUserId={profile.id}
+              initialIsFollowing={initialIsFollowing}
+              onStatusChange={({ followerCount: nextCount }) => {
+                setFollowerCount(nextCount);
+              }}
+            />
+          ) : null}
         </div>
 
         {/* Summary Stats */}

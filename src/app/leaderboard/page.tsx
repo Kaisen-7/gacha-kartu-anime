@@ -4,6 +4,10 @@ import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import { getServerSession } from "@/lib/auth";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import {
+  queryFollowedPublicProfiles,
+  type FollowedPublicProfileDTO,
+} from "@/lib/follow";
+import {
   getCollectionLeaderboard,
   type CollectionLeaderboardResult,
 } from "@/lib/leaderboard";
@@ -20,10 +24,11 @@ async function LeaderboardContent() {
     viewerEntry: null,
     totalRankedPlayers: 0,
   };
+  let followedProfiles: FollowedPublicProfileDTO[] = [];
   let dbOffline = false;
 
   try {
-    const [user, catalogCount, lb] = await Promise.all([
+    const [user, catalogCount, lb, followed] = await Promise.all([
       viewerId
         ? prisma.user.findUnique({
             where: { id: viewerId },
@@ -42,12 +47,14 @@ async function LeaderboardContent() {
         : Promise.resolve(null),
       prisma.card.count(),
       getCollectionLeaderboard({ viewerUserId: viewerId, limit: 50 }),
+      viewerId ? queryFollowedPublicProfiles(viewerId) : Promise.resolve([]),
     ]);
 
     if (catalogCount > 0) {
       totalCatalogCards = catalogCount;
     }
     leaderboard = lb;
+    followedProfiles = followed;
 
     if (user) {
       const limit = computeDailyLimitState({
@@ -105,6 +112,8 @@ async function LeaderboardContent() {
             viewerEntry={leaderboard.viewerEntry}
             totalCatalogCards={totalCatalogCards}
             totalRankedPlayers={leaderboard.totalRankedPlayers}
+            followedProfiles={followedProfiles}
+            isAuthenticated={Boolean(viewerId)}
           />
         )}
       </main>
