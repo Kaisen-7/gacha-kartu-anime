@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Flame,
@@ -94,9 +95,14 @@ export function Navbar({ user }: NavbarProps) {
             aria-label="AnimeCard Gacha Beranda"
             className="inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg text-sm font-bold tracking-tight text-white sm:min-w-0 sm:text-base lg:min-h-[40px]"
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-500 text-white shadow">
-              <Sparkles className="h-4 w-4" />
-            </span>
+            <Image
+              src="/logo.png"
+              alt="Logo AnimeCard Gacha"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 rounded-lg shadow"
+              priority
+            />
             <span className="hidden truncate sm:inline">
               AnimeCard Gacha
             </span>
