@@ -62,7 +62,7 @@ const REQUIRED_CHECKLIST_ITEMS: ReadonlyArray<{
   },
   {
     key: "recordedInAssetsMd",
-    label: "Sumber dan hak cipta tercatat di assets-downloads/ASSETS.md",
+    label: "Sumber dan hak cipta tercatat di docs/assets.md",
   },
 ];
 
@@ -419,10 +419,10 @@ function validateCandidate(params: {
       }
     }
 
-    // 3. Validasi pencatatan di assets-downloads/ASSETS.md
+    // 3. Validasi pencatatan di docs/assets.md
     if (!isRecordedInAssetsMd(assetsMdContent, fileName)) {
       errors.push(
-        `Nama file \`public/cards/${fileName}\` belum tercatat di assets-downloads/ASSETS.md.`
+        `Nama file \`public/cards/${fileName}\` belum tercatat di docs/assets.md.`
       );
     }
   }
@@ -536,7 +536,7 @@ function main(): void {
   const repoRoot = process.cwd();
   const resolvedDraftPath = path.resolve(repoRoot, draftPath);
   const seedPath = path.join(repoRoot, "prisma", "seed.ts");
-  const assetsMdPath = path.join(repoRoot, "assets-downloads", "ASSETS.md");
+  const assetsMdPath = path.join(repoRoot, "docs", "assets.md");
 
   const modeLabel = apply ? "APPLY" : "DRY-RUN (read-only)";
   console.log(`=== Promosi Draf AniList [${modeLabel}] ===`);

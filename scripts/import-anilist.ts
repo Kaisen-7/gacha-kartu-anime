@@ -313,7 +313,7 @@ function buildMarkdownReport(params: {
     "## Catatan Hak Cipta & Kurasi Master",
     "- Seluruh metadata & URL pratinjau diambil dari API publik AniList hanya sebagai referensi draf.",
     "- Karakter, nama, dan karya seni merupakan hak cipta pemegang lisensi masing-masing.",
-    "- Sebelum kandidat dipromosikan ke `prisma/seed.ts` dan `public/cards/`, Master wajib meninjau & menyetujui setiap gambar sesuai aturan di `scripts/drafts/README.md` serta mencatat sumbernya di `assets-downloads/ASSETS.md`.",
+    "- Sebelum kandidat dipromosikan ke `prisma/seed.ts` dan `public/cards/`, Master wajib meninjau & menyetujui setiap gambar sesuai aturan di `scripts/drafts/README.md` serta mencatat sumbernya di `docs/assets.md`.",
     ""
   );
 

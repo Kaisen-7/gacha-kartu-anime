@@ -1,13 +1,24 @@
-# AnimeCard Gacha — Website Gacha Kartu Anime (v5)
+# AnimeCard Gacha — Website Gacha Kartu Anime (v6)
 
 Aplikasi web gacha kartu anime berbasis **Next.js 16.5 (App Router, TypeScript, Cache Components)**, **Tailwind CSS v4**, **Prisma ORM (PostgreSQL / Neon)**, **Better Auth (Google OAuth)**, dan **Motion (`motion/react`)**.
 
 Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jakarta`), konversi duplikat ke *Bonus Pull*, bonus *Streak Harian*, sistem *pity* (Soft Pity pull ke-120, Hard Pity pull ke-150), mekanik 50/50 *Rate Up*, garansi minimal 1 SR pada 10-pull, klaim misi/achievement, dan pembaruan inventaris + riwayat pull dijalankan di sisi server (`src/actions/gacha.ts`, `src/actions/missions.ts`) dalam satu `prisma.$transaction` dengan row lock `SELECT ... FOR UPDATE`.
 
+## Fitur Utama v6
+
+- **Event Natal 2026 & Tahun Baru 2027:** 4 kartu Edisi Natal eksklusif (Frieren UR, Yor Forger UR, Fern SSR, Satoru Gojo SSR) di banner Natal 19 Desember 2026–5 Januari 2027, dilanjutkan banner Tahun Baru 6–24 Januari 2027 (rate-up Tanjiro UR, Luffy UR, Jinwoo SSR, Rengoku SSR). Banner event aktif otomatis sesuai jadwal, dan jadwal event berikutnya tampil di beranda serta halaman gacha.
+- **Kalender Hadiah Login 7 Hari:** klaim harian akumulatif (bolong sehari tidak reset) dengan total +35 bonus pull per siklus, hadiah terbesar di hari ke-7.
+- **Hadiah Set Seri Berjenjang:** melengkapi semua kartu satu seri memberi bonus pull satu kali mengikuti ukuran dan kelangkaan seri, plus lencana "Set Lengkap" di inventaris dan profil publik.
+- **Wishlist / Spark:** pilih satu UR target di banner yang sedang dibuka; setiap pull menambah poin spark di banner itu, dan di 300 poin kartu target bisa diklaim. Klaim spark tidak menyentuh pity 120/150 maupun 50/50.
+- **Kartu UR Beranimasi:** lapisan foil prismatik, garis holografik, dan micro-sparkle bergerak mengikuti tilt; `prefers-reduced-motion` mematikan geraknya.
+- **PWA & Logo:** situs bisa dipasang ke layar utama HP (manifest + ikon 192/512/maskable), dengan logo kartu holografik di navbar, favicon, dan apple icon.
+- **Meter Keberuntungan & Follow Teman:** rate UR/SSR aktual dibanding rate resmi di halaman riwayat, serta mengikuti profil publik pemain lain dan membandingkan koleksi di tab Teman Diikuti pada leaderboard.
+- **Pipeline Promosi Draf AniList (`scripts/promote-draft.ts`):** mode dry-run sebagai default; `--apply` hanya berjalan bila seluruh validasi lulus (audit gambar, file JPEG valid, ID belum terdaftar, sumber tercatat di `docs/assets.md`).
+
 ## Fitur Utama v5
 
 - **F1 — Pencarian Kartu di Inventaris & Mode Katalog (`InventoryGrid.tsx`):**
-  - Pencarian *real-time* (*case-insensitive* substring) berdasarkan nama karakter atau seri pada tab **Koleksiku** maupun **Katalog (120)**, terintegrasi dengan filter Rarity, Seri, dan urutan sortir tanpa menghilangkan penanda grayscale `"Belum Dimiliki"`.
+  - Pencarian *real-time* (*case-insensitive* substring) berdasarkan nama karakter atau seri pada tab **Koleksiku** maupun **Katalog (124)**, terintegrasi dengan filter Rarity, Seri, dan urutan sortir tanpa menghilangkan penanda grayscale `"Belum Dimiliki"`.
 - **F2 — Unduh Gambar Hasil Pull via HTML5 Canvas API (`src/lib/pull-image.ts`, `SummonAnimation.tsx`):**
   - Ekspor PNG murni di sisi klien tanpa library eksternal: layout portrait `720×1080` untuk 1x pull dan grid `5×2` landscape `1600×1060` untuk 2–10x pull, lengkap dengan branding **AnimeCard Gacha**, judul banner, waktu pull **WIB**, bingkai warna sesuai rarity, dan badge `BARU` — tanpa memuat email atau data akun sensitif.
 - **F3 — Tautan Publik Hasil Pull Opt-In & Dapat Dicabut (`src/actions/shared-pull.ts`, `/pull/[token]`, `SharedPullView.tsx`):**
@@ -50,7 +61,7 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jak
     - *Event: Heroic Alchemy — Deku & Edward Elric Rate Up* (UR Eksklusif: Izuku Midoriya, Edward Elric)
     - *Event: Kinetic Rush — Shoyo Hinata & Mob Rate Up* (UR Eksklusif: Shoyo Hinata, Shigeo "Mob" Kageyama)
   - **7 Seri Baru v4:** *My Hero Academia*, *Fullmetal Alchemist: Brotherhood*, *Haikyuu!!*, *Mob Psycho 100*, *Blue Lock*, *Kaiju No. 8*, *Bocchi the Rock!*, ditambah 5 kartu pelengkap seri lama.
-  - Seluruh **127 aset gambar HD** (120 kartu + 7 banner) berada di `public/cards/` dan terdokumentasi di `assets-downloads/ASSETS.md`.
+  - Aset gambar HD kartu dan banner berada di `public/cards/` dan terdokumentasi di `docs/assets.md`.
 - **Audio SFX & Musik Latar BGM Sintesis Web Audio API (`src/lib/sound.ts`, `BgmController.tsx`):**
   - Musik latar ambient tenang disintesis 100% lewat Web Audio API pada halaman `/` dan `/gacha`, berhenti saat tab tidak aktif (`visibilitychange`), dan dikendalikan bersama seluruh SFX oleh satu tombol mute global di `Navbar`.
 - **Misi Harian & Achievement (`src/lib/missions.ts`, `src/actions/missions.ts`, `/missions`):**
@@ -64,7 +75,7 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jak
 - **Halaman Lengkap:**
   - `/` — Landing page dinamis dengan jumlah kartu/seri aktual, showcase banner aktif & event terbatas, dan footer global.
   - `/gacha` — Tab banner permanen & event terbatas (dengan badge durasi tersisa), panel kuota + countdown reset WIB + bonus pull + streak, 1x/10x Pull, indikator Pity, dan modal Detail Drop Rate.
-  - `/inventory` — Mode **Koleksiku** dan **Katalog (120)**, pencarian nama karakter/seri, progres per seri, filter & sortir, tautan detail karakter, panel pengaturan **Profil Publik & Showcase**, serta pin/unpin hingga 6 kartu favorit.
+  - `/inventory` — Mode **Koleksiku** dan **Katalog (124)**, pencarian nama karakter/seri, progres per seri, filter & sortir, tautan detail karakter, panel pengaturan **Profil Publik & Showcase**, serta pin/unpin hingga 6 kartu favorit.
   - `/cards/[id]` — Halaman wiki/detail karakter interaktif (terbuka untuk tamu & pengguna login).
   - `/pull/[token]` — Halaman publik read-only hasil pull opt-in bertoken acak (dapat dicabut pemilik).
   - `/missions` — Misi Harian WIB & Achievement Kolektor lengkap dengan progress bar dan tombol klaim Bonus Pull.
@@ -72,6 +83,17 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jak
   - `/profile/[id]` — Halaman showcase kolektor (publik opt-in atau tampilan privat).
   - `/history` — Riwayat pull kronologis (zona waktu WIB, paginasi 20 entri/halaman, filter Rarity & Banner, statistik koleksi).
   - `/login` & `/privacy` — Autentikasi Google OAuth (Better Auth) dan Kebijakan Privasi.
+
+## Struktur Repo
+
+```text
+src/            Kode aplikasi (App Router, actions, components, lib)
+prisma/         Skema Prisma dan seed kartu/banner
+public/         Aset statis (public/cards/ berisi gambar kartu & banner)
+scripts/        Skrip CLI (import/promosi draf AniList)
+docs/assets.md  Catatan sumber dan hak cipta aset gambar
+docs/plans/     Arsip brief dan rencana pengembangan (v2–v6, UI, responsif)
+```
 
 ## Cara Menjalankan di Lokal
 
@@ -83,7 +105,7 @@ Seluruh perhitungan RNG (`node:crypto` `randomInt`), kuota harian WIB (`Asia/Jak
 2. **Siapkan variabel lingkungan (`.env.local`):**
    Salin `.env.example` ke `.env.local` lalu isi nilainya (`DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
 
-3. **Sinkronkan skema Prisma & isi data seed aditif v4:**
+3. **Sinkronkan skema Prisma & isi data seed aditif:**
    > Catatan: Selalu buat backup database sebelum `prisma db push` atau `prisma db seed`. Jangan gunakan `--accept-data-loss` pada database produksi yang sudah memiliki data pengguna.
    ```bash
    set -a && source .env.local && set +a

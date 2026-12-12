@@ -42,13 +42,13 @@ Setiap gambar **wajib** lulus seluruh 9 kriteria mutlak berikut:
 6. **`qualityMatchesRarity`:** Kualitas ilustrasi sepadan dengan rarity (`UR` dan `SSR` memprioritaskan ilustrasi paling tajam dan ikonik).
 7. **`notAiGenerated`:** Bukan gambar buatan AI — sumber asli terverifikasi.
 8. **`validJpeg50KbTo1_5Mb`:** File JPEG valid (header `FF D8 FF`) dengan ukuran **50 KB hingga 1,5 MB**.
-9. **`recordedInAssetsMd`:** Nama file (`public/cards/<nama-file>.jpg`), dimensi, halaman sumber, URL gambar, dan pemegang hak cipta telah dicatat di `assets-downloads/ASSETS.md`.
+9. **`recordedInAssetsMd`:** Nama file (`public/cards/<nama-file>.jpg`), dimensi, halaman sumber, URL gambar, dan pemegang hak cipta telah dicatat di `docs/assets.md`.
 
 ---
 
 ### Tahap 3 — Catat Aset & Tandai Persetujuan di File Draf JSON
 
-1. Tambahkan baris aset baru ke tabel di `assets-downloads/ASSETS.md` dengan path `public/cards/<nama-file>.jpg`.
+1. Tambahkan baris aset baru ke tabel di `docs/assets.md` dengan path `public/cards/<nama-file>.jpg`.
 2. Edit `scripts/drafts/anilist-<slug>.json` untuk kandidat yang disetujui:
    - Tambahkan `"approved": true` pada kandidat yang ingin dipromosikan (kandidat lain dengan `"approved": false` atau tanpa flag akan dilewati otomatis).
    - Opsional: tambahkan `"imageFile"` bila nama file di `public/cards/` berbeda dari default `<proposedId tanpa card->.jpg`, serta `"description"`, `"isLimited"`, atau `"exclusiveToBannerIds"`.
@@ -96,7 +96,7 @@ Skrip akan memvalidasi otomatis:
 - Header biner file adalah JPEG valid (`FF D8 FF`).
 - Ukuran file berada di rentang **50 KB–1,5 MB**.
 - `proposedId` belum ada di `prisma/seed.ts` (dan tidak duplikat dalam batch yang sama).
-- Nama file sudah tercatat di `assets-downloads/ASSETS.md`.
+- Nama file sudah tercatat di `docs/assets.md`.
 
 Jika satu saja validasi gagal, skrip keluar dengan kode status non-nol dan menampilkan daftar alasan kegagalan secara rinci.
 
