@@ -125,6 +125,8 @@ async function GachaContent() {
                   bannerId: true,
                   pityCount: true,
                   isGuaranteed: true,
+                  sparkTargetCardId: true,
+                  sparkPoints: true,
                 },
               })
             : Promise.resolve([]),
@@ -186,6 +188,8 @@ async function GachaContent() {
       pityByBanner[p.bannerId] = {
         pityCount: p.pityCount,
         isGuaranteed: p.isGuaranteed,
+        sparkTargetCardId: p.sparkTargetCardId,
+        sparkPoints: p.sparkPoints,
       };
     }
   } catch {

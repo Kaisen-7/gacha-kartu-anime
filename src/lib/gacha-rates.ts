@@ -9,6 +9,7 @@ export const GACHA_RATES: Record<RarityValue, number> = {
 
 export const SOFT_PITY_START = 120;
 export const HARD_PITY = 150;
+export const SPARK_THRESHOLD = 300;
 export const DAILY_PULL_LIMIT = 100;
 export const DUPE_POINTS_PER_PULL = 100;
 
@@ -39,6 +40,51 @@ export interface PullBatchResult {
   pulls: PullRollResult[];
   endPity: number;
   endGuaranteed: boolean;
+}
+
+export interface SparkProgressSnapshot {
+  sparkPoints: number;
+  threshold: number;
+  remainingToSpark: number;
+  progressPct: number;
+  hasTarget: boolean;
+  canRedeem: boolean;
+  redeemableCount: number;
+}
+
+/**
+ * Pure helper to evaluate per-banner Wishlist / Spark progress.
+ * Points accumulate on every pull independent of pity 120/150 and 50/50,
+ * and are only deducted by SPARK_THRESHOLD when redeemed.
+ */
+export function evaluateSparkProgress(options: {
+  sparkPoints: number;
+  sparkTargetCardId: string | null | undefined;
+  threshold?: number;
+}): SparkProgressSnapshot {
+  const threshold =
+    options.threshold && options.threshold > 0
+      ? Math.floor(options.threshold)
+      : SPARK_THRESHOLD;
+  const sparkPoints = Math.max(0, Math.floor(options.sparkPoints));
+  const hasTarget = Boolean(options.sparkTargetCardId);
+  const remainingToSpark = Math.max(0, threshold - sparkPoints);
+  const progressPct = Math.min(
+    100,
+    Math.round((sparkPoints / threshold) * 100)
+  );
+  const redeemableCount = Math.floor(sparkPoints / threshold);
+  const canRedeem = hasTarget && sparkPoints >= threshold;
+
+  return {
+    sparkPoints,
+    threshold,
+    remainingToSpark,
+    progressPct,
+    hasTarget,
+    canRedeem,
+    redeemableCount,
+  };
 }
 
 /**

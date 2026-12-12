@@ -99,9 +99,10 @@ model Card {
   description String?
   isLimited   Boolean       @default(false)
 
-  banners   BannerCard[]
-  owners    UserCard[]
-  histories PullHistory[]
+  banners       BannerCard[]
+  owners        UserCard[]
+  histories     PullHistory[]
+  sparkTrackers PityTracker[] @relation("SparkTargetCard")
 }
 
 model Banner {
@@ -144,16 +145,20 @@ model UserCard {
 }
 
 model PityTracker {
-  id           String  @id @default(cuid())
-  userId       String
-  bannerId     String
-  pityCount    Int     @default(0) // Jumlah pull sejak UR terakhir
-  isGuaranteed Boolean @default(false) // True jika sebelumnya kalah 50/50
+  id                String  @id @default(cuid())
+  userId            String
+  bannerId          String
+  pityCount         Int     @default(0) // Jumlah pull sejak UR terakhir
+  isGuaranteed      Boolean @default(false) // True jika sebelumnya kalah 50/50
+  sparkTargetCardId String?
+  sparkPoints       Int     @default(0) // Jumlah pull terakumulasi menuju ambang spark pada banner ini
 
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  banner Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
+  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  banner          Banner @relation(fields: [bannerId], references: [id], onDelete: Cascade)
+  sparkTargetCard Card?  @relation("SparkTargetCard", fields: [sparkTargetCardId], references: [id], onDelete: SetNull)
 
   @@unique([userId, bannerId])
+  @@index([sparkTargetCardId])
 }
 
 model PullHistory {

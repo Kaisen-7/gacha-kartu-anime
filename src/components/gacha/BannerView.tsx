@@ -7,11 +7,13 @@ import {
   CalendarClock,
   ChevronDown,
   Flame,
+  Gift,
   Info,
   Repeat2,
   Search,
   ShieldCheck,
   Sparkles,
+  Target,
   Ticket,
   X,
 } from "lucide-react";
@@ -20,6 +22,10 @@ import {
   type PullConversionSummary,
   type PulledCardDTO,
 } from "@/actions/gacha";
+import {
+  redeemBannerSpark,
+  setBannerSparkTarget,
+} from "@/actions/spark";
 import {
   formatBannerRemainingTime,
   formatBannerStartDateWib,
@@ -33,13 +39,16 @@ import {
   GACHA_RATES,
   HARD_PITY,
   SOFT_PITY_START,
+  SPARK_THRESHOLD,
   STREAK_BONUS_PER_DAY,
   STREAK_MAX_BONUS_PULLS,
+  evaluateSparkProgress,
   type RarityValue,
 } from "@/lib/gacha-rates";
 import { CardPreviewModal, type CardPreviewData } from "./CardPreviewModal";
 import { DailyResetCountdown } from "./DailyResetCountdown";
 import { HoloCard } from "./HoloCard";
+import { SparkSelectorModal } from "./SparkSelectorModal";
 import { SummonAnimation } from "./SummonAnimation";
 import { soundManager } from "@/lib/sound";
 
@@ -74,6 +83,8 @@ export interface UpcomingBannerItem {
 export interface BannerPityState {
   pityCount: number;
   isGuaranteed: boolean;
+  sparkTargetCardId: string | null;
+  sparkPoints: number;
 }
 
 export interface BannerViewProps {
@@ -126,11 +137,14 @@ export function BannerView({
       : initialPityByBanner;
 
   const [isPulling, setIsPulling] = useState<boolean>(false);
+  const [isSavingSpark, setIsSavingSpark] = useState<boolean>(false);
+  const [isRedeemingSpark, setIsRedeemingSpark] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<{
     type: "error" | "success";
     text: string;
   } | null>(null);
   const [showRatesModal, setShowRatesModal] = useState<boolean>(false);
+  const [showSparkModal, setShowSparkModal] = useState<boolean>(false);
   const [cardSearch, setCardSearch] = useState<string>("");
   const [previewCard, setPreviewCard] = useState<CardPreviewData | null>(null);
   const [nowDate, setNowDate] = useState<Date | null>(null);
@@ -162,7 +176,18 @@ export function BannerView({
   const currentPity = pityByBanner[activeBanner.id] ?? {
     pityCount: 0,
     isGuaranteed: false,
+    sparkTargetCardId: null,
+    sparkPoints: 0,
   };
+
+  const urCards = activeBanner.cards.filter((c) => c.rarity === "UR");
+  const sparkTargetCard = currentPity.sparkTargetCardId
+    ? urCards.find((c) => c.id === currentPity.sparkTargetCardId) ?? null
+    : null;
+  const sparkProgress = evaluateSparkProgress({
+    sparkPoints: currentPity.sparkPoints,
+    sparkTargetCardId: sparkTargetCard?.id ?? null,
+  });
 
   const rateUpCards = activeBanner.cards.filter((c) => c.isRateUp);
   const featuredCard =
@@ -207,6 +232,8 @@ export function BannerView({
           [activeBanner.id]: {
             pityCount: res.pityCount,
             isGuaranteed: res.isGuaranteed,
+            sparkPoints: res.sparkPoints,
+            sparkTargetCardId: res.sparkTargetCardId,
           },
         },
       });
@@ -234,6 +261,128 @@ export function BannerView({
       });
     } finally {
       setIsPulling(false);
+    }
+  }
+
+  async function handleSelectSparkTarget(cardId: string) {
+    setStatusMsg(null);
+    if (!isLoggedIn) {
+      soundManager.playClick();
+      router.push("/login");
+      return;
+    }
+
+    setIsSavingSpark(true);
+    try {
+      const res = await setBannerSparkTarget(activeBanner.id, cardId);
+      if (!res.ok) {
+        soundManager.playError();
+        if (res.code === "UNAUTHORIZED") {
+          router.push("/login");
+          return;
+        }
+        setStatusMsg({ type: "error", text: res.error });
+        return;
+      }
+
+      setPityOverride({
+        base: initialPityByBanner,
+        value: {
+          ...pityByBanner,
+          [activeBanner.id]: {
+            pityCount: res.pityCount,
+            isGuaranteed: res.isGuaranteed,
+            sparkPoints: res.sparkPoints,
+            sparkTargetCardId: res.sparkTargetCardId,
+          },
+        },
+      });
+      setShowSparkModal(false);
+      setStatusMsg({
+        type: "success",
+        text: `Target Spark diperbarui ke ${res.targetCardName} (UR). Poin Spark tetap terjaga.`,
+      });
+      router.refresh();
+    } catch {
+      soundManager.playError();
+      setStatusMsg({
+        type: "error",
+        text: "Gagal menyimpan target Spark. Coba lagi beberapa saat.",
+      });
+    } finally {
+      setIsSavingSpark(false);
+    }
+  }
+
+  async function handleRedeemSpark() {
+    setStatusMsg(null);
+    if (!isLoggedIn) {
+      soundManager.playClick();
+      router.push("/login");
+      return;
+    }
+
+    if (!sparkTargetCard) {
+      soundManager.playClick();
+      setShowSparkModal(true);
+      return;
+    }
+
+    soundManager.playPull();
+    setIsRedeemingSpark(true);
+    try {
+      const res = await redeemBannerSpark(activeBanner.id);
+      if (!res.ok) {
+        soundManager.playError();
+        if (res.code === "UNAUTHORIZED") {
+          router.push("/login");
+          return;
+        }
+        setStatusMsg({ type: "error", text: res.error });
+        return;
+      }
+
+      setLimitOverride({
+        base: initialLimitState,
+        value: res.limitState,
+      });
+
+      setPityOverride({
+        base: initialPityByBanner,
+        value: {
+          ...pityByBanner,
+          [activeBanner.id]: {
+            pityCount: res.pityCount,
+            isGuaranteed: res.isGuaranteed,
+            sparkPoints: res.sparkPoints,
+            sparkTargetCardId: res.sparkTargetCardId,
+          },
+        },
+      });
+
+      setStatusMsg({
+        type: "success",
+        text: res.card.isDuplicate
+          ? `Spark berhasil diklaim! ${res.card.name} (UR) dikonversi menjadi +${res.conversionSummary.gainedPulls} Bonus Pull.`
+          : `Spark berhasil diklaim! ${res.card.name} (UR) masuk ke inventaris Anda.`,
+      });
+
+      setSummonResult({
+        cards: [res.card],
+        conversionSummary: res.conversionSummary,
+        bannerTitle: `${activeBanner.title} · Spark`,
+        pullBatchId: res.pullBatchId,
+        pulledAtIso: res.pulledAtIso,
+      });
+      router.refresh();
+    } catch {
+      soundManager.playError();
+      setStatusMsg({
+        type: "error",
+        text: "Gagal mengklaim Spark. Coba lagi beberapa saat.",
+      });
+    } finally {
+      setIsRedeemingSpark(false);
     }
   }
 
@@ -422,6 +571,112 @@ export function BannerView({
             <Info className="h-4 w-4 text-sky-400" />
             Detail Drop Rate
           </button>
+
+          {/* Wishlist / Spark Progress Panel */}
+          {urCards.length > 0 && (
+            <div
+              data-testid="spark-panel"
+              className="mt-1 flex w-full flex-col gap-2.5 rounded-xl border border-amber-400/25 bg-slate-950/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                {sparkTargetCard ? (
+                  <div className="relative h-12 w-9 shrink-0 overflow-hidden rounded-lg border border-amber-400/40 bg-slate-900">
+                    <Image
+                      src={sparkTargetCard.imageUrl}
+                      alt={sparkTargetCard.name}
+                      fill
+                      sizes="36px"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                ) : (
+                  <div className="flex h-12 w-9 shrink-0 items-center justify-center rounded-lg border border-dashed border-amber-400/40 bg-amber-500/10 text-amber-300">
+                    <Target className="h-4 w-4" />
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                    <span className="inline-flex items-center gap-1 font-bold text-amber-200">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      <span className="truncate">
+                        {sparkTargetCard
+                          ? `Target Spark: ${sparkTargetCard.name}`
+                          : "Wishlist Spark: Belum dipilih"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-extrabold text-white">
+                      {sparkProgress.sparkPoints} / {SPARK_THRESHOLD}
+                    </span>
+                  </div>
+
+                  <div
+                    role="progressbar"
+                    aria-label="Progres Wishlist Spark"
+                    aria-valuenow={Math.min(
+                      sparkProgress.sparkPoints,
+                      SPARK_THRESHOLD
+                    )}
+                    aria-valuemin={0}
+                    aria-valuemax={SPARK_THRESHOLD}
+                    className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-800"
+                  >
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        sparkProgress.sparkPoints >= SPARK_THRESHOLD
+                          ? "bg-gradient-to-r from-amber-300 via-rose-400 to-cyan-300"
+                          : "bg-gradient-to-r from-amber-400 to-rose-400"
+                      }`}
+                      style={{ width: `${sparkProgress.progressPct}%` }}
+                    />
+                  </div>
+
+                  <p className="mt-1 truncate text-[11px] text-slate-400">
+                    {sparkProgress.canRedeem
+                      ? "Siap diklaim! Tidak mereset pity banner."
+                      : sparkProgress.sparkPoints >= SPARK_THRESHOLD
+                        ? "Poin cukup! Pilih 1 kartu UR target untuk mengklaim."
+                        : `Butuh ${sparkProgress.remainingToSpark} pull lagi di banner ini.`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={dbOffline || isSavingSpark || isRedeemingSpark}
+                  onClick={() => {
+                    soundManager.playClick();
+                    if (!isLoggedIn) {
+                      router.push("/login");
+                      return;
+                    }
+                    setShowSparkModal(true);
+                  }}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:flex-initial"
+                >
+                  <Target className="h-3.5 w-3.5" />
+                  {sparkTargetCard ? "Ganti Target" : "Pilih Target Spark"}
+                </button>
+
+                {sparkProgress.sparkPoints >= SPARK_THRESHOLD && (
+                  <button
+                    type="button"
+                    disabled={dbOffline || isRedeemingSpark || isSavingSpark}
+                    onClick={handleRedeemSpark}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-lg shadow-rose-500/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[38px] sm:flex-initial"
+                  >
+                    <Gift className="h-3.5 w-3.5" />
+                    {isRedeemingSpark
+                      ? "Mengklaim..."
+                      : sparkTargetCard
+                        ? "Klaim Kartu Target"
+                        : "Pilih & Klaim"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-3">
@@ -759,6 +1014,19 @@ export function BannerView({
                   banner ini dijamin Rate Up.
                 </li>
                 <li>
+                  <strong>Wishlist / Spark ({SPARK_THRESHOLD} Pull):</strong>{" "}
+                  Setiap pull pada banner memberi +1 poin Spark di banner
+                  tersebut (termasuk sebelum target dipilih). Pilih 1 kartu UR
+                  target di banner ini; saat mencapai {SPARK_THRESHOLD} poin,
+                  Anda dapat mengklaim kartu target langsung (−{SPARK_THRESHOLD}{" "}
+                  poin). Spark independen dari pity 120/150 &amp; 50/50 (klaim
+                  Spark tidak mereset pity, mendapat UR natural tidak menghapus
+                  poin, dan mengganti target tidak mereset poin). Jika kartu
+                  target sudah dimiliki, konversi duplikat UR (+
+                  {DUPE_CONVERSION_POINTS.UR.toLocaleString("id-ID")} poin)
+                  tetap berlaku.
+                </li>
+                <li>
                   <strong>Garansi 10-Pull:</strong> Minimal 1 kartu SR atau
                   lebih tinggi setiap 10x Pull.
                 </li>
@@ -885,6 +1153,17 @@ export function BannerView({
           onClose={() => setSummonResult(null)}
         />
       )}
+
+      <SparkSelectorModal
+        isOpen={showSparkModal}
+        bannerTitle={activeBanner.title}
+        urCards={urCards}
+        currentTargetCardId={sparkTargetCard?.id ?? null}
+        sparkPoints={sparkProgress.sparkPoints}
+        isSaving={isSavingSpark}
+        onSelect={handleSelectSparkTarget}
+        onClose={() => setShowSparkModal(false)}
+      />
 
       <CardPreviewModal
         card={previewCard}

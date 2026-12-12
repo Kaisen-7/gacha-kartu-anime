@@ -55,6 +55,8 @@ export type PullGachaResult =
       limitState: DailyLimitSnapshot;
       pityCount: number;
       isGuaranteed: boolean;
+      sparkPoints: number;
+      sparkTargetCardId: string | null;
       conversionSummary: PullConversionSummary;
       streakSummary: PullStreakSummary;
       pullBatchId: string;
@@ -352,7 +354,7 @@ export async function pullGacha(
         });
       }
 
-      await tx.pityTracker.upsert({
+      const updatedPity = await tx.pityTracker.upsert({
         where: {
           userId_bannerId: {
             userId,
@@ -362,12 +364,18 @@ export async function pullGacha(
         update: {
           pityCount: batch.endPity,
           isGuaranteed: batch.endGuaranteed,
+          sparkPoints: { increment: count },
         },
         create: {
           userId,
           bannerId: banner.id,
           pityCount: batch.endPity,
           isGuaranteed: batch.endGuaranteed,
+          sparkPoints: count,
+        },
+        select: {
+          sparkPoints: true,
+          sparkTargetCardId: true,
         },
       });
 
@@ -400,6 +408,8 @@ export async function pullGacha(
         limitState: nextLimitState,
         pityCount: batch.endPity,
         isGuaranteed: batch.endGuaranteed,
+        sparkPoints: updatedPity.sparkPoints,
+        sparkTargetCardId: updatedPity.sparkTargetCardId,
         conversionSummary: {
           duplicateCount: duplicateRarities.length,
           gainedPoints: conversion.gainedPoints,
