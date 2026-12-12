@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { Rarity } from "@prisma/client";
 import { getServerSession } from "@/lib/auth";
+import { buildStartedBannerWhere } from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
@@ -54,6 +55,7 @@ async function HistoryContent({
   let totalFiltered = 0;
   let dbOffline = false;
 
+  const now = new Date();
   const whereFilter = {
     userId,
     ...(rarityParam !== "ALL" ? { rarity: rarityParam as Rarity } : {}),
@@ -88,7 +90,7 @@ async function HistoryContent({
         },
       }),
       prisma.banner.findMany({
-        where: { isActive: true },
+        where: buildStartedBannerWhere(now),
         orderBy: { startDate: "asc" },
         select: { id: true, title: true },
       }),

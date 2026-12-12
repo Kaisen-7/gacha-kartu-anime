@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import { getServerSession } from "@/lib/auth";
-import { buildActiveBannerWhere } from "@/lib/banner-schedule";
+import {
+  buildActiveBannerWhere,
+  buildUpcomingBannerWhere,
+} from "@/lib/banner-schedule";
 import { computeDailyLimitState, type DailyLimitSnapshot } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +12,7 @@ import {
   BannerView,
   type BannerItem,
   type BannerPityState,
+  type UpcomingBannerItem,
 } from "@/components/gacha/BannerView";
 
 const FALLBACK_BANNERS: BannerItem[] = [
@@ -61,49 +65,71 @@ async function GachaContent() {
   let userSummary: NavbarUserSummary | null = null;
   let limitState: DailyLimitSnapshot | null = null;
   let bannersData: BannerItem[] = FALLBACK_BANNERS;
+  let upcomingBannersData: UpcomingBannerItem[] = [];
   const pityByBanner: Record<string, BannerPityState> = {};
 
   const now = new Date();
   try {
-    const [activeBanners, user, pities] = await queryWithSingleRetry(() =>
-      Promise.all([
-        prisma.banner.findMany({
-          where: buildActiveBannerWhere(now),
-          orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
-          include: {
-            cards: {
-              include: { card: true },
+    const [activeBanners, upcomingBanners, user, pities] =
+      await queryWithSingleRetry(() =>
+        Promise.all([
+          prisma.banner.findMany({
+            where: buildActiveBannerWhere(now),
+            orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
+            include: {
+              cards: {
+                include: { card: true },
+              },
             },
-          },
-        }),
-        userId
-          ? prisma.user.findUnique({
-              where: { id: userId },
-              select: {
-                name: true,
-                email: true,
-                dailyPullDate: true,
-                dailyPullsUsed: true,
-                bonusPulls: true,
-                dupePoints: true,
-                currentStreak: true,
-                longestStreak: true,
-                lastStreakDate: true,
+          }),
+          prisma.banner.findMany({
+            where: buildUpcomingBannerWhere(now),
+            orderBy: { startDate: "asc" },
+            take: 2,
+            select: {
+              id: true,
+              title: true,
+              imageUrl: true,
+              startDate: true,
+              endDate: true,
+              cards: {
+                where: { isRateUp: true },
+                select: {
+                  card: {
+                    select: { name: true },
+                  },
+                },
               },
-            })
-          : Promise.resolve(null),
-        userId
-          ? prisma.pityTracker.findMany({
-              where: { userId },
-              select: {
-                bannerId: true,
-                pityCount: true,
-                isGuaranteed: true,
-              },
-            })
-          : Promise.resolve([]),
-      ])
-    );
+            },
+          }),
+          userId
+            ? prisma.user.findUnique({
+                where: { id: userId },
+                select: {
+                  name: true,
+                  email: true,
+                  dailyPullDate: true,
+                  dailyPullsUsed: true,
+                  bonusPulls: true,
+                  dupePoints: true,
+                  currentStreak: true,
+                  longestStreak: true,
+                  lastStreakDate: true,
+                },
+              })
+            : Promise.resolve(null),
+          userId
+            ? prisma.pityTracker.findMany({
+                where: { userId },
+                select: {
+                  bannerId: true,
+                  pityCount: true,
+                  isGuaranteed: true,
+                },
+              })
+            : Promise.resolve([]),
+        ])
+      );
 
     if (activeBanners.length > 0) {
       bannersData = activeBanners.map((b) => ({
@@ -125,6 +151,15 @@ async function GachaContent() {
     } else {
       dbOffline = true;
     }
+
+    upcomingBannersData = upcomingBanners.map((b) => ({
+      id: b.id,
+      title: b.title,
+      imageUrl: b.imageUrl,
+      startDateIso: b.startDate.toISOString(),
+      endDateIso: b.endDate ? b.endDate.toISOString() : null,
+      rateUpNames: b.cards.map((bc) => bc.card.name),
+    }));
 
     if (user) {
       limitState = computeDailyLimitState({
@@ -163,6 +198,7 @@ async function GachaContent() {
       <main className="flex-1">
         <BannerView
           banners={bannersData}
+          upcomingBanners={upcomingBannersData}
           initialPityByBanner={pityByBanner}
           initialLimitState={limitState}
           isLoggedIn={Boolean(userId)}

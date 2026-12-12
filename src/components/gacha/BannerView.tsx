@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  CalendarClock,
   ChevronDown,
   Flame,
   Info,
@@ -19,7 +20,11 @@ import {
   type PullConversionSummary,
   type PulledCardDTO,
 } from "@/actions/gacha";
-import { formatBannerRemainingTime } from "@/lib/banner-schedule";
+import {
+  formatBannerRemainingTime,
+  formatBannerStartDateWib,
+  formatBannerStartsIn,
+} from "@/lib/banner-schedule";
 import type { DailyLimitSnapshot } from "@/lib/daily-limit";
 import {
   DAILY_PULL_LIMIT,
@@ -57,6 +62,15 @@ export interface BannerItem {
   cards: BannerCardItem[];
 }
 
+export interface UpcomingBannerItem {
+  id: string;
+  title: string;
+  imageUrl: string;
+  startDateIso: string;
+  endDateIso: string | null;
+  rateUpNames: string[];
+}
+
 export interface BannerPityState {
   pityCount: number;
   isGuaranteed: boolean;
@@ -64,6 +78,7 @@ export interface BannerPityState {
 
 export interface BannerViewProps {
   banners: BannerItem[];
+  upcomingBanners?: UpcomingBannerItem[];
   initialPityByBanner: Record<string, BannerPityState>;
   initialLimitState: DailyLimitSnapshot | null;
   isLoggedIn: boolean;
@@ -74,6 +89,7 @@ const RARITY_GROUPS: RarityValue[] = ["UR", "SSR", "SR", "R"];
 
 export function BannerView({
   banners,
+  upcomingBanners = [],
   initialPityByBanner,
   initialLimitState,
   isLoggedIn,
@@ -315,6 +331,66 @@ export function BannerView({
             );
           })}
         </div>
+      )}
+
+      {/* Jadwal Event Berikutnya (Upcoming Rotation Strip) */}
+      {upcomingBanners.length > 0 && (
+        <section
+          aria-label="Jadwal Event Berikutnya"
+          data-testid="gacha-upcoming-strip"
+          className="mb-5 rounded-2xl border border-indigo-400/25 bg-slate-900/75 p-3.5 sm:p-4"
+        >
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-300">
+              <CalendarClock className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+              <span>Jadwal Event Berikutnya</span>
+            </div>
+            <span className="text-[11px] text-slate-400">
+              Aktif otomatis sesuai jadwal WIB
+            </span>
+          </div>
+          <div
+            className={`grid grid-cols-1 gap-2.5 ${
+              upcomingBanners.length > 1 ? "sm:grid-cols-2" : ""
+            }`}
+          >
+            {upcomingBanners.map((ub) => {
+              const startsInLabel = nowDate
+                ? formatBannerStartsIn(ub.startDateIso, nowDate)
+                : null;
+              const startDateWib = formatBannerStartDateWib(ub.startDateIso);
+              return (
+                <div
+                  key={ub.id}
+                  data-testid="gacha-upcoming-card"
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-200">
+                        SEGERA HADIR
+                      </span>
+                      {startsInLabel && (
+                        <span className="text-[11px] font-semibold text-amber-300">
+                          {startsInLabel}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 truncate text-xs font-bold text-white sm:text-sm">
+                      {ub.title.split("—")[0]?.trim() ?? ub.title}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                      Mulai: {startDateWib}
+                      {ub.rateUpNames.length > 0
+                        ? ` · Rate Up: ${ub.rateUpNames.join(", ")}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* Quota, Streak & Pity Panel */}

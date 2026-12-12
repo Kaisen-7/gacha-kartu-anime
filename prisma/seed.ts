@@ -10,7 +10,7 @@ type SeedCard = {
   imageUrl: string;
   description: string;
   isLimited: boolean;
-  exclusiveToBannerId?: string;
+  exclusiveToBannerIds?: string[];
 };
 
 type SeedBanner = {
@@ -87,6 +87,29 @@ const SEED_BANNERS: SeedBanner[] = [
     startDate: new Date("2026-12-10T00:00:00.000Z"),
     endDate: new Date("2027-01-10T16:59:59.000Z"),
     rateUpCardIds: ["card-shoyo-ur", "card-mob-ur"],
+  },
+  {
+    id: "banner-event-christmas-2026",
+    title: "Event Natal 2026 — Frieren & Yor Forger (Edisi Natal) Rate Up",
+    imageUrl: "/cards/banner-event-christmas-2026.jpg",
+    isActive: true,
+    startDate: new Date("2026-12-19T00:00:00+07:00"),
+    endDate: new Date("2027-01-05T23:59:59+07:00"),
+    rateUpCardIds: ["card-frieren-xmas-ur", "card-yor-xmas-ur"],
+  },
+  {
+    id: "banner-event-newyear-2027",
+    title: "Event Tahun Baru 2027 — Tanjiro, Luffy, Jinwoo & Rengoku Rate Up",
+    imageUrl: "/cards/banner-event-newyear-2027.jpg",
+    isActive: true,
+    startDate: new Date("2027-01-06T00:00:00+07:00"),
+    endDate: new Date("2027-01-24T23:59:59+07:00"),
+    rateUpCardIds: [
+      "card-tanjiro-ur",
+      "card-luffy-ur",
+      "card-jinwoo-ssr",
+      "card-rengoku-ssr",
+    ],
   },
 ];
 
@@ -953,7 +976,7 @@ const SEED_CARDS: SeedCard[] = [
     description:
       "Pewaris One For All ke-9 yang berjuang menjadi simbol perdamaian baru.",
     isLimited: true,
-    exclusiveToBannerId: "banner-event-alchemy-heroes",
+    exclusiveToBannerIds: ["banner-event-alchemy-heroes"],
   },
   {
     id: "card-bakugo-ssr",
@@ -1006,7 +1029,7 @@ const SEED_CARDS: SeedCard[] = [
     description:
       "Fullmetal Alchemist jenius yang bertarung demi mengembalikan tubuh adiknya.",
     isLimited: true,
-    exclusiveToBannerId: "banner-event-alchemy-heroes",
+    exclusiveToBannerIds: ["banner-event-alchemy-heroes"],
   },
   {
     id: "card-mustang-ssr",
@@ -1059,7 +1082,7 @@ const SEED_CARDS: SeedCard[] = [
     description:
       "Decoy Terkuat Karasuno dengan lompatan eksplosif dan semangat pantang menyerah.",
     isLimited: true,
-    exclusiveToBannerId: "banner-event-kinetic-rush",
+    exclusiveToBannerIds: ["banner-event-kinetic-rush"],
   },
   {
     id: "card-kageyama-ssr",
@@ -1112,7 +1135,7 @@ const SEED_CARDS: SeedCard[] = [
     description:
       "Esper berhati polos dengan kekuatan psikokinesis luar biasa saat emosi mencapai 100%.",
     isLimited: true,
-    exclusiveToBannerId: "banner-event-kinetic-rush",
+    exclusiveToBannerIds: ["banner-event-kinetic-rush"],
   },
   {
     id: "card-reigen-ssr",
@@ -1322,6 +1345,52 @@ const SEED_CARDS: SeedCard[] = [
       "Master Guild White Tiger peringkat-S dengan kemampuan transformasi buas.",
     isLimited: false,
   },
+
+  // === EVENT NATAL 2026 (4 Kartu Eksklusif Banner Natal) ===
+  {
+    id: "card-frieren-xmas-ur",
+    name: "Frieren — Edisi Natal",
+    series: "Edisi Natal 2026",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/frieren-xmas-ur.jpg",
+    description:
+      "Penyihir elf berbalut mantel musim dingin yang menikmati hangatnya malam Natal di bawah taburan salju abadi.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-christmas-2026"],
+  },
+  {
+    id: "card-yor-xmas-ur",
+    name: "Yor Forger — Edisi Natal",
+    series: "Edisi Natal 2026",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/yor-xmas-ur.jpg",
+    description:
+      "Thorn Princess dalam balutan busana Natal merah elegan, membawa kehangatan dan kejutan manis untuk keluarga Forger.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-christmas-2026"],
+  },
+  {
+    id: "card-fern-xmas-ssr",
+    name: "Fern — Edisi Natal",
+    series: "Edisi Natal 2026",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/fern-xmas-ssr.jpg",
+    description:
+      "Murid Frieren dengan syal musim dingin hangat yang menyiapkan hidangan dan hadiah istimewa di malam Natal.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-christmas-2026"],
+  },
+  {
+    id: "card-gojo-xmas-ssr",
+    name: "Satoru Gojo — Edisi Natal",
+    series: "Edisi Natal 2026",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/gojo-xmas-ssr.jpg",
+    description:
+      "Penyihir terkuat bergaya santai dengan aksen topi Santa yang menebar keceriaan dan manisan di malam musim dingin.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-christmas-2026"],
+  },
 ];
 
 async function main() {
@@ -1347,7 +1416,7 @@ async function main() {
   }
 
   for (const cardData of SEED_CARDS) {
-    const { exclusiveToBannerId: _exclusive, ...cardPayload } = cardData;
+    const { exclusiveToBannerIds: _exclusive, ...cardPayload } = cardData;
     void _exclusive;
     await prisma.card.upsert({
       where: { id: cardPayload.id },
@@ -1368,8 +1437,9 @@ async function main() {
     const rateUpSet = new Set(bannerData.rateUpCardIds);
     for (const cardData of SEED_CARDS) {
       if (
-        cardData.exclusiveToBannerId &&
-        cardData.exclusiveToBannerId !== bannerData.id
+        cardData.exclusiveToBannerIds &&
+        cardData.exclusiveToBannerIds.length > 0 &&
+        !cardData.exclusiveToBannerIds.includes(bannerData.id)
       ) {
         continue;
       }
@@ -1395,7 +1465,7 @@ async function main() {
   }
 
   console.log(
-    `Seed v4 selesai: ${SEED_BANNERS.length} banner aktif, ${SEED_CARDS.length} kartu, dan ${bannerCardCount} relasi BannerCard.`
+    `Seed v6 (Fase 1) selesai: ${SEED_BANNERS.length} banner, ${SEED_CARDS.length} kartu, dan ${bannerCardCount} relasi BannerCard.`
   );
 }
 

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
+  CalendarClock,
   Flame,
   Layers,
   LogIn,
@@ -14,7 +15,10 @@ import {
 import { getServerSession } from "@/lib/auth";
 import {
   buildActiveBannerWhere,
+  buildUpcomingBannerWhere,
   formatBannerRemainingTime,
+  formatBannerStartDateWib,
+  formatBannerStartsIn,
 } from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import {
@@ -40,52 +44,79 @@ async function HomeContent() {
     remainingLabel: string | null;
     rateUpNames: string[];
   }> = [];
+  let upcomingBanners: Array<{
+    id: string;
+    title: string;
+    startDateIso: string;
+    startDateWib: string;
+    startsInLabel: string | null;
+    rateUpNames: string[];
+  }> = [];
   let seriesNames: string[] = [];
   let totalCardsCount = 120;
   const now = new Date();
 
   try {
-    const [banners, cardCount, distinctSeries, user] = await Promise.all([
-      prisma.banner.findMany({
-        where: buildActiveBannerWhere(now),
-        orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
-        select: {
-          id: true,
-          title: true,
-          imageUrl: true,
-          endDate: true,
-          cards: {
-            where: { isRateUp: true },
-            select: {
-              card: {
-                select: { name: true },
+    const [banners, scheduledBanners, cardCount, distinctSeries, user] =
+      await Promise.all([
+        prisma.banner.findMany({
+          where: buildActiveBannerWhere(now),
+          orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
+          select: {
+            id: true,
+            title: true,
+            imageUrl: true,
+            endDate: true,
+            cards: {
+              where: { isRateUp: true },
+              select: {
+                card: {
+                  select: { name: true },
+                },
               },
             },
           },
-        },
-      }),
-      prisma.card.count(),
-      prisma.card.findMany({
-        select: { series: true },
-        distinct: ["series"],
-      }),
-      userId
-        ? prisma.user.findUnique({
-            where: { id: userId },
-            select: {
-              name: true,
-              email: true,
-              dailyPullDate: true,
-              dailyPullsUsed: true,
-              bonusPulls: true,
-              dupePoints: true,
-              currentStreak: true,
-              longestStreak: true,
-              lastStreakDate: true,
+        }),
+        prisma.banner.findMany({
+          where: buildUpcomingBannerWhere(now),
+          orderBy: { startDate: "asc" },
+          take: 2,
+          select: {
+            id: true,
+            title: true,
+            startDate: true,
+            cards: {
+              where: { isRateUp: true },
+              select: {
+                card: {
+                  select: { name: true },
+                },
+              },
             },
-          })
-        : Promise.resolve(null),
-    ]);
+          },
+        }),
+        prisma.card.count(),
+        prisma.card.findMany({
+          select: { series: true },
+          distinct: ["series"],
+        }),
+        userId
+          ? prisma.user.findUnique({
+              where: { id: userId },
+              select: {
+                name: true,
+                email: true,
+                dailyPullDate: true,
+                dailyPullsUsed: true,
+                bonusPulls: true,
+                dupePoints: true,
+                currentStreak: true,
+                longestStreak: true,
+                lastStreakDate: true,
+              },
+            })
+          : Promise.resolve(null),
+      ]);
 
     activeBanners = banners.map((b) => {
       const endDateIso = b.endDate ? b.endDate.toISOString() : null;
@@ -97,6 +128,17 @@ async function HomeContent() {
         remainingLabel: endDateIso
           ? formatBannerRemainingTime(endDateIso, now)
           : null,
+        rateUpNames: b.cards.map((bc) => bc.card.name),
+      };
+    });
+    upcomingBanners = scheduledBanners.map((b) => {
+      const startDateIso = b.startDate.toISOString();
+      return {
+        id: b.id,
+        title: b.title,
+        startDateIso,
+        startDateWib: formatBannerStartDateWib(startDateIso),
+        startsInLabel: formatBannerStartsIn(startDateIso, now),
         rateUpNames: b.cards.map((bc) => bc.card.name),
       };
     });
@@ -370,6 +412,58 @@ async function HomeContent() {
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {upcomingBanners.length > 0 && (
+              <div
+                data-testid="home-upcoming-strip"
+                className="mb-6 rounded-2xl border border-indigo-400/25 bg-slate-900/75 p-4"
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-2">
+                    <CalendarClock className="h-4 w-4 shrink-0 text-indigo-400" />
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-200">
+                      Jadwal Event Berikutnya
+                    </h3>
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    Rotasi otomatis sesuai jadwal WIB
+                  </span>
+                </div>
+                <div
+                  className={`grid grid-cols-1 gap-3 ${
+                    upcomingBanners.length > 1 ? "sm:grid-cols-2" : ""
+                  }`}
+                >
+                  {upcomingBanners.map((banner) => (
+                    <div
+                      key={banner.id}
+                      data-testid="home-upcoming-card"
+                      className="flex min-w-0 flex-col justify-between gap-1.5 rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-3"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-200">
+                          SEGERA HADIR
+                        </span>
+                        {banner.startsInLabel && (
+                          <span className="text-xs font-semibold text-amber-300">
+                            {banner.startsInLabel}
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="truncate text-sm font-bold text-white">
+                        {banner.title.split("—")[0]?.trim() ?? banner.title}
+                      </h4>
+                      <p className="truncate text-xs text-slate-400">
+                        Mulai: {banner.startDateWib}
+                        {banner.rateUpNames.length > 0
+                          ? ` · Rate Up: ${banner.rateUpNames.join(", ")}`
+                          : ""}
+                      </p>
                     </div>
                   ))}
                 </div>
