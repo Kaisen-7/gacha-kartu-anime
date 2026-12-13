@@ -92,8 +92,8 @@ const SEED_BANNERS: SeedBanner[] = [
     title: "Event Genshin Impact — Raiden Shogun & Zhongli Rate Up",
     imageUrl: "/cards/banner-event-genshin.jpg",
     isActive: true,
-    startDate: new Date("2027-01-20T00:00:00+07:00"),
-    endDate: new Date("2027-02-08T23:59:59+07:00"),
+    startDate: new Date("2026-12-13T00:00:00+07:00"),
+    endDate: new Date("2027-01-02T23:59:59+07:00"),
     rateUpCardIds: [
       "card-raiden-ur",
       "card-zhongli-ur",
@@ -106,8 +106,8 @@ const SEED_BANNERS: SeedBanner[] = [
     title: "Event Azur Lane — Enterprise & Belfast Rate Up",
     imageUrl: "/cards/banner-event-azur-lane.jpg",
     isActive: true,
-    startDate: new Date("2027-02-09T00:00:00+07:00"),
-    endDate: new Date("2027-02-28T23:59:59+07:00"),
+    startDate: new Date("2026-12-13T00:00:00+07:00"),
+    endDate: new Date("2027-01-02T23:59:59+07:00"),
     rateUpCardIds: [
       "card-enterprise-ur",
       "card-belfast-ur",
