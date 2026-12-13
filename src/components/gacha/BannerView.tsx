@@ -447,19 +447,19 @@ export function BannerView({
                   setSelectedBannerId(b.id);
                   setStatusMsg(null);
                 }}
-                className={`flex w-[74vw] max-w-[260px] shrink-0 snap-start items-center gap-2.5 rounded-2xl border p-2.5 text-left transition sm:w-auto sm:max-w-none ${
+                className={`flex w-[80vw] max-w-[300px] shrink-0 snap-start items-center gap-2.5 rounded-2xl border p-2.5 text-left transition sm:w-auto sm:max-w-none ${
                   isSelected
                     ? "border-rose-400/70 bg-gradient-to-r from-rose-500/20 via-amber-500/10 to-indigo-500/20 text-white shadow-lg"
                     : "border-white/10 bg-slate-900/70 text-slate-300 hover:bg-slate-800/80"
                 }`}
               >
-                <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-slate-950">
+                <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg border border-white/15 bg-slate-950">
                   <Image
                     src={b.imageUrl}
                     alt={b.title}
                     fill
-                    sizes="40px"
-                    className="object-cover object-top"
+                    sizes="96px"
+                    className="object-cover"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -762,33 +762,68 @@ export function BannerView({
       />
 
       {/* Main Banner Showcase */}
-      <div className="grid gap-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 p-5 shadow-2xl sm:p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:p-8">
-        <div className="flex min-w-0 flex-col justify-between gap-6">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-rose-300">
-                <Sparkles className="h-3.5 w-3.5" />
-                {activeBanner.endDateIso ? "Banner Event" : "Featured Banner Aktif"}
-              </span>
-              {activeBanner.endDateIso && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/20 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-amber-200">
-                  EVENT TERBATAS
-                  {nowDate
-                    ? (() => {
-                        const rem = formatBannerRemainingTime(
-                          activeBanner.endDateIso,
-                          nowDate
-                        );
-                        return rem ? ` · ${rem}` : "";
-                      })()
-                    : ""}
+      <div className="overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-slate-900 via-slate-900/95 to-indigo-950/80 shadow-2xl">
+        {/* Landscape 16:9 Hero Banner */}
+        <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-slate-950">
+          <Image
+            src={activeBanner.imageUrl}
+            alt={activeBanner.title}
+            fill
+            sizes="(max-width: 1152px) 100vw, 1152px"
+            loading="eager"
+            fetchPriority="high"
+            className="object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(to right, rgba(0,0,0,0.85), rgba(0,0,0,0.25) 55%, transparent)",
+            }}
+          />
+          <div className="relative z-10 flex h-full max-w-[74%] flex-col justify-center p-3.5 sm:max-w-[62%] sm:p-6 lg:max-w-[56%] lg:p-10">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              {activeBanner.endDateIso ? (
+                <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200 backdrop-blur-sm sm:px-3 sm:py-1 sm:text-xs">
+                  <Sparkles className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span className="truncate">
+                    EVENT TERBATAS
+                    {nowDate
+                      ? (() => {
+                          const rem = formatBannerRemainingTime(
+                            activeBanner.endDateIso,
+                            nowDate
+                          );
+                          return rem ? ` · ${rem}` : "";
+                        })()
+                      : ""}
+                  </span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/45 bg-indigo-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-indigo-200 backdrop-blur-sm sm:px-3 sm:py-1 sm:text-xs">
+                  <Sparkles className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  PERMANEN
                 </span>
               )}
             </div>
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
+
+            <h1 className="mt-1.5 line-clamp-2 text-base font-extrabold leading-tight tracking-tight text-white drop-shadow-sm sm:mt-3 sm:line-clamp-none sm:text-3xl lg:text-4xl">
               {activeBanner.title}
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
+
+            <p className="mt-1.5 line-clamp-2 text-[11px] font-semibold text-amber-200 sm:mt-2.5 sm:text-sm">
+              Rate Up:{" "}
+              {rateUpCards.length > 0
+                ? rateUpCards.map((c) => c.name).join(" · ")
+                : featuredCard?.name ?? "Standard"}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-8 p-5 sm:p-6 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:p-8">
+          <div className="flex min-w-0 flex-col justify-between gap-6">
+            <p className="max-w-xl text-sm leading-relaxed text-slate-300">
               Peluang dasar UR{" "}
               <strong className="text-rose-300">
                 {(GACHA_RATES.UR * 100).toFixed(1)}%
@@ -797,21 +832,8 @@ export function BannerView({
               pull ke-{HARD_PITY}. Setiap duplikat otomatis dikonversi menjadi
               Bonus Pull persisten!
             </p>
-          </div>
 
-          <div className="relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-              <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-slate-900">
-                <Image
-                  src={activeBanner.imageUrl}
-                  alt={activeBanner.title}
-                  fill
-                  sizes="96px"
-                  loading="eager"
-                  fetchPriority="high"
-                  className="object-cover object-top"
-                />
-              </div>
+            <div className="relative flex min-w-0 flex-col gap-4 overflow-hidden rounded-2xl border border-white/10 bg-slate-950/60 p-4">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
                   Kartu Rate Up Banner (50/50)
@@ -834,7 +856,6 @@ export function BannerView({
                   SR, SSR, UR).
                 </p>
               </div>
-            </div>
 
             {rateUpCards.length > 0 && (
               <div className="border-t border-white/10 pt-3">
@@ -960,6 +981,7 @@ export function BannerView({
           <p className="mt-3 text-center text-xs text-slate-300">
             Geser kartu untuk tilt 3D · Ketuk kartu untuk melihat detail
           </p>
+        </div>
         </div>
       </div>
 
