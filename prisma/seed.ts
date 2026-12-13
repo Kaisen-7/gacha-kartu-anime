@@ -93,7 +93,7 @@ const SEED_BANNERS: SeedBanner[] = [
     imageUrl: "/cards/banner-event-genshin.jpg",
     isActive: true,
     startDate: new Date("2026-12-13T00:00:00+07:00"),
-    endDate: new Date("2027-01-02T23:59:59+07:00"),
+    endDate: new Date("2027-01-19T23:59:59+07:00"),
     rateUpCardIds: [
       "card-raiden-ur",
       "card-zhongli-ur",
@@ -107,7 +107,7 @@ const SEED_BANNERS: SeedBanner[] = [
     imageUrl: "/cards/banner-event-azur-lane.jpg",
     isActive: true,
     startDate: new Date("2026-12-13T00:00:00+07:00"),
-    endDate: new Date("2027-01-02T23:59:59+07:00"),
+    endDate: new Date("2027-01-19T23:59:59+07:00"),
     rateUpCardIds: [
       "card-enterprise-ur",
       "card-belfast-ur",
