@@ -75,16 +75,44 @@ const SEED_BANNERS: SeedBanner[] = [
   },
   {
     id: "banner-event-newyear-2027",
-    title: "Event Tahun Baru 2027 — Tanjiro, Luffy, Jinwoo & Rengoku Rate Up",
+    title: "Event Tahun Baru 2027 — Kimono & Yukata Rate Up",
     imageUrl: "/cards/banner-event-newyear-2027.jpg",
     isActive: true,
-    startDate: new Date("2027-01-06T00:00:00+07:00"),
-    endDate: new Date("2027-01-24T23:59:59+07:00"),
+    startDate: new Date("2027-01-01T00:00:00+07:00"),
+    endDate: new Date("2027-01-19T23:59:59+07:00"),
     rateUpCardIds: [
-      "card-tanjiro-ur",
-      "card-luffy-ur",
-      "card-jinwoo-ssr",
-      "card-rengoku-ssr",
+      "card-tanjiro-newyear-ur",
+      "card-luffy-newyear-ur",
+      "card-zoro-newyear-ssr",
+      "card-rengoku-newyear-ssr",
+    ],
+  },
+  {
+    id: "banner-event-genshin",
+    title: "Event Genshin Impact — Raiden Shogun & Zhongli Rate Up",
+    imageUrl: "/cards/banner-event-genshin.jpg",
+    isActive: true,
+    startDate: new Date("2027-01-20T00:00:00+07:00"),
+    endDate: new Date("2027-02-08T23:59:59+07:00"),
+    rateUpCardIds: [
+      "card-raiden-ur",
+      "card-zhongli-ur",
+      "card-hutao-ssr",
+      "card-ayaka-ssr",
+    ],
+  },
+  {
+    id: "banner-event-azur-lane",
+    title: "Event Azur Lane — Enterprise & Belfast Rate Up",
+    imageUrl: "/cards/banner-event-azur-lane.jpg",
+    isActive: true,
+    startDate: new Date("2027-02-09T00:00:00+07:00"),
+    endDate: new Date("2027-02-28T23:59:59+07:00"),
+    rateUpCardIds: [
+      "card-enterprise-ur",
+      "card-belfast-ur",
+      "card-akagi-ssr",
+      "card-prinz-eugen-ssr",
     ],
   },
 ];
@@ -1366,6 +1394,143 @@ const SEED_CARDS: SeedCard[] = [
       "Penyihir terkuat bergaya santai dengan aksen topi Santa yang menebar keceriaan dan manisan di malam musim dingin.",
     isLimited: true,
     exclusiveToBannerIds: ["banner-event-christmas-2026"],
+  },
+  // === EVENT TAHUN BARU 2027 KIMONO (4 Kartu Eksklusif) ===
+  {
+    id: "card-tanjiro-newyear-ur",
+    name: "Tanjiro Kamado — Edisi Tahun Baru",
+    series: "Edisi Tahun Baru 2027",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/tanjiro-newyear-ur.jpg",
+    description:
+      "Tanjiro berhaori kotak hijau menyambut fajar tahun baru dengan tekad yang menyala seperti matahari terbit.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-newyear-2027"],
+  },
+  {
+    id: "card-luffy-newyear-ur",
+    name: "Monkey D. Luffy — Edisi Tahun Baru",
+    series: "Edisi Tahun Baru 2027",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/luffy-newyear-ur.jpg",
+    description:
+      "Luffy berkimo merah khas Wano merayakan tahun baru dengan semangat bebas Raja Bajak Laut.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-newyear-2027"],
+  },
+  {
+    id: "card-zoro-newyear-ssr",
+    name: "Roronoa Zoro — Edisi Tahun Baru",
+    series: "Edisi Tahun Baru 2027",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/zoro-newyear-ssr.jpg",
+    description:
+      "Zoro beryukata santai di malam tahun baru, tetap waspada dengan tiga pedang di sisinya.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-newyear-2027"],
+  },
+  {
+    id: "card-rengoku-newyear-ssr",
+    name: "Kyojuro Rengoku — Edisi Tahun Baru",
+    series: "Edisi Tahun Baru 2027",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/rengoku-newyear-ssr.jpg",
+    description:
+      "Rengoku berkimono api membakar semangat tahun baru dengan hati yang menyala-nyala.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-newyear-2027"],
+  },
+
+  // === EVENT GENSHIN IMPACT (4 Kartu Eksklusif) ===
+  {
+    id: "card-raiden-ur",
+    name: "Raiden Shogun",
+    series: "Genshin Impact",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/raiden-ur.jpg",
+    description:
+      "Archon Electro penguasa Inazuma yang mengejar keabadian dengan Musou no Hitotachi.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-genshin"],
+  },
+  {
+    id: "card-zhongli-ur",
+    name: "Zhongli",
+    series: "Genshin Impact",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/zhongli-ur.jpg",
+    description:
+      "Konsultan Wangsheng Funeral Parlor, Archon Geo Rex Lapis yang menjaga kontrak Liyue.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-genshin"],
+  },
+  {
+    id: "card-hutao-ssr",
+    name: "Hu Tao",
+    series: "Genshin Impact",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/hutao-ssr.jpg",
+    description:
+      "Direktur Wangsheng Funeral Parlor yang ceria, penyeberang batas hidup dan mati.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-genshin"],
+  },
+  {
+    id: "card-ayaka-ssr",
+    name: "Kamisato Ayaka",
+    series: "Genshin Impact",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/ayaka-ssr.jpg",
+    description:
+      "Putri Klan Kamisato, Shirasagi Himegimi yang anggun bak bunga sakura di salju.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-genshin"],
+  },
+
+  // === EVENT AZUR LANE (4 Kartu Eksklusif) ===
+  {
+    id: "card-enterprise-ur",
+    name: "Enterprise",
+    series: "Azur Lane",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/enterprise-ur.jpg",
+    description:
+      "Kapal induk legendaris Eagle Union, Grey Ghost yang tak pernah tenggelam.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-azur-lane"],
+  },
+  {
+    id: "card-belfast-ur",
+    name: "Belfast",
+    series: "Azur Lane",
+    rarity: Rarity.UR,
+    imageUrl: "/cards/belfast-ur.jpg",
+    description:
+      "Kepala pelayan Royal Navy yang sempurna, anggun dan setia melayani komandannya.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-azur-lane"],
+  },
+  {
+    id: "card-akagi-ssr",
+    name: "Akagi",
+    series: "Azur Lane",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/akagi-ssr.jpg",
+    description:
+      "Kapal induk Sakura Empire berapi rubah, terobsesi pada komandannya.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-azur-lane"],
+  },
+  {
+    id: "card-prinz-eugen-ssr",
+    name: "Prinz Eugen",
+    series: "Azur Lane",
+    rarity: Rarity.SSR,
+    imageUrl: "/cards/prinz-eugen-ssr.jpg",
+    description:
+      "Kapal penjelajah Iron Blood yang beruntung, selalu selamat dari pertempuran terberat.",
+    isLimited: true,
+    exclusiveToBannerIds: ["banner-event-azur-lane"],
   },
 ];
 
