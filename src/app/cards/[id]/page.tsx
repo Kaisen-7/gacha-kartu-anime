@@ -7,6 +7,10 @@ import {
 } from "@/components/gacha/CardDetailView";
 import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import { getServerSession } from "@/lib/auth";
+import {
+  getFeaturedUrIds,
+  isEternalLegendsBanner,
+} from "@/lib/banner-rotation";
 import { buildActiveBannerWhere } from "@/lib/banner-schedule";
 import { computeDailyLimitState } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
@@ -134,6 +138,7 @@ async function CardDetailContent({
         },
       });
 
+      const featuredUrSet = new Set(getFeaturedUrIds(now));
       cardData = {
         id: card.id,
         name: card.name,
@@ -145,7 +150,9 @@ async function CardDetailContent({
         activeBanners: card.banners.map((bc) => ({
           id: bc.banner.id,
           title: bc.banner.title,
-          isRateUp: bc.isRateUp,
+          isRateUp: isEternalLegendsBanner(bc.banner.id)
+            ? featuredUrSet.has(card.id)
+            : bc.isRateUp,
           isEvent: Boolean(bc.banner.endDate),
         })),
         ownerCount,

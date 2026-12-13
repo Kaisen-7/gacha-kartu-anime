@@ -68,6 +68,7 @@ export interface BannerItem {
   title: string;
   imageUrl: string;
   endDateIso?: string | null;
+  nextRotationLabel?: string | null;
   cards: BannerCardItem[];
 }
 
@@ -837,9 +838,20 @@ export function BannerView({
 
             {rateUpCards.length > 0 && (
               <div className="border-t border-white/10 pt-3">
-                <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Kartu Rate Up Banner ({rateUpCards.length})
-                </p>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Kartu Rate Up Banner ({rateUpCards.length})
+                  </p>
+                  {activeBanner.nextRotationLabel && (
+                    <span
+                      data-testid="banner-next-rotation"
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200"
+                    >
+                      <CalendarClock className="h-3 w-3 shrink-0" />
+                      {activeBanner.nextRotationLabel}
+                    </span>
+                  )}
+                </div>
                 <div className="flex snap-x gap-2.5 overflow-x-auto pb-1">
                   {rateUpCards.map((card) => (
                     <button

@@ -18,6 +18,10 @@ import {
   type RarityValue,
 } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
+import {
+  getFeaturedUrIds,
+  isEternalLegendsBanner,
+} from "@/lib/banner-rotation";
 import { buildActiveBannerWhere } from "@/lib/banner-schedule";
 import { checkPullRateLimit } from "@/lib/rate-limit";
 
@@ -218,11 +222,20 @@ export async function pullGacha(
         randomFn: cryptoRandomFraction,
       });
 
+      const isEternalLegends = isEternalLegendsBanner(banner.id);
+      const featuredUrSet = isEternalLegends
+        ? new Set(getFeaturedUrIds(now))
+        : null;
+
       const rateUpUrPool = banner.cards.filter(
-        (bc) => bc.card.rarity === Rarity.UR && bc.isRateUp
+        (bc) =>
+          bc.card.rarity === Rarity.UR &&
+          (featuredUrSet ? featuredUrSet.has(bc.card.id) : bc.isRateUp)
       );
       const standardUrPool = banner.cards.filter(
-        (bc) => bc.card.rarity === Rarity.UR && !bc.isRateUp
+        (bc) =>
+          bc.card.rarity === Rarity.UR &&
+          (featuredUrSet ? !featuredUrSet.has(bc.card.id) : !bc.isRateUp)
       );
       const allUrPool = banner.cards.filter(
         (bc) => bc.card.rarity === Rarity.UR
@@ -261,7 +274,9 @@ export async function pullGacha(
         selectedRolls.push({
           card,
           rarity: card.rarity as RarityValue,
-          isRateUp: chosen.isRateUp,
+          isRateUp: featuredUrSet
+            ? featuredUrSet.has(card.id)
+            : chosen.isRateUp,
         });
         cardIncrements.set(card.id, (cardIncrements.get(card.id) ?? 0) + 1);
       }

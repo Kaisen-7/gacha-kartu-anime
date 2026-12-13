@@ -1,6 +1,11 @@
 import { Suspense } from "react";
 import { getServerSession } from "@/lib/auth";
 import {
+  ETERNAL_LEGENDS_BANNER_ID,
+  getRotationInfo,
+  isEternalLegendsBanner,
+} from "@/lib/banner-rotation";
+import {
   buildActiveBannerWhere,
   buildUpcomingBannerWhere,
 } from "@/lib/banner-schedule";
@@ -17,9 +22,9 @@ import {
 
 const FALLBACK_BANNERS: BannerItem[] = [
   {
-    id: "banner-beyond-journeys-end",
-    title: "Beyond Journey's End — Frieren Rate Up",
-    imageUrl: "/cards/banner-frieren.jpg",
+    id: ETERNAL_LEGENDS_BANNER_ID,
+    title: "Eternal Legends — Featured UR Rotasi 3 Hari",
+    imageUrl: "/cards/banner-eternal-legends.jpg",
     endDateIso: null,
     cards: [
       {
@@ -41,6 +46,39 @@ const FALLBACK_BANNERS: BannerItem[] = [
         imageUrl: "/cards/gojo-ur.jpg",
         description:
           "Penyihir jujutsu terkuat pemilik Limitless dan Six Eyes.",
+        isLimited: true,
+        isRateUp: true,
+      },
+      {
+        id: "card-sukuna-ur",
+        name: "Ryomen Sukuna",
+        series: "Jujutsu Kaisen",
+        rarity: "UR",
+        imageUrl: "/cards/sukuna-ur.jpg",
+        description:
+          "Raja Kutukan legendaris dengan Malevolent Shrine yang menghancurkan segalanya.",
+        isLimited: true,
+        isRateUp: true,
+      },
+      {
+        id: "card-levi-ur",
+        name: "Levi Ackerman",
+        series: "Attack on Titan",
+        rarity: "UR",
+        imageUrl: "/cards/levi-ur.jpg",
+        description:
+          "Kapten Pasukan Pengintai dan prajurit terkuat umat manusia dengan manuver ODM kilat.",
+        isLimited: true,
+        isRateUp: true,
+      },
+      {
+        id: "card-luffy-ur",
+        name: "Monkey D. Luffy",
+        series: "One Piece",
+        rarity: "UR",
+        imageUrl: "/cards/luffy-ur.jpg",
+        description:
+          "Kapten Bajak Laut Topi Jerami yang bertarung menuju puncak Raja Bajak Laut.",
         isLimited: true,
         isRateUp: false,
       },
@@ -64,11 +102,26 @@ async function GachaContent() {
   let dbOffline = false;
   let userSummary: NavbarUserSummary | null = null;
   let limitState: DailyLimitSnapshot | null = null;
-  let bannersData: BannerItem[] = FALLBACK_BANNERS;
+  const now = new Date();
+  const rotationInfo = getRotationInfo(now);
+  const featuredUrSet = new Set(rotationInfo.featuredIds);
+  const eternalNextRotationLabel = `Rotasi berikutnya: ${rotationInfo.nextRotationWibLabel}`;
+
+  let bannersData: BannerItem[] = FALLBACK_BANNERS.map((b) =>
+    isEternalLegendsBanner(b.id)
+      ? {
+          ...b,
+          nextRotationLabel: eternalNextRotationLabel,
+          cards: b.cards.map((c) => ({
+            ...c,
+            isRateUp: featuredUrSet.has(c.id),
+          })),
+        }
+      : b
+  );
   let upcomingBannersData: UpcomingBannerItem[] = [];
   const pityByBanner: Record<string, BannerPityState> = {};
 
-  const now = new Date();
   try {
     const [activeBanners, upcomingBanners, user, pities] =
       await queryWithSingleRetry(() =>
@@ -134,22 +187,28 @@ async function GachaContent() {
       );
 
     if (activeBanners.length > 0) {
-      bannersData = activeBanners.map((b) => ({
-        id: b.id,
-        title: b.title,
-        imageUrl: b.imageUrl,
-        endDateIso: b.endDate ? b.endDate.toISOString() : null,
-        cards: b.cards.map((bc) => ({
-          id: bc.card.id,
-          name: bc.card.name,
-          series: bc.card.series,
-          rarity: bc.card.rarity as RarityValue,
-          imageUrl: bc.card.imageUrl,
-          description: bc.card.description,
-          isLimited: bc.card.isLimited,
-          isRateUp: bc.isRateUp,
-        })),
-      }));
+      bannersData = activeBanners.map((b) => {
+        const isEternal = isEternalLegendsBanner(b.id);
+        return {
+          id: b.id,
+          title: b.title,
+          imageUrl: b.imageUrl,
+          endDateIso: b.endDate ? b.endDate.toISOString() : null,
+          nextRotationLabel: isEternal ? eternalNextRotationLabel : null,
+          cards: b.cards.map((bc) => ({
+            id: bc.card.id,
+            name: bc.card.name,
+            series: bc.card.series,
+            rarity: bc.card.rarity as RarityValue,
+            imageUrl: bc.card.imageUrl,
+            description: bc.card.description,
+            isLimited: bc.card.isLimited,
+            isRateUp: isEternal
+              ? featuredUrSet.has(bc.card.id)
+              : bc.isRateUp,
+          })),
+        };
+      });
     } else {
       dbOffline = true;
     }

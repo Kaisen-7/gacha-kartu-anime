@@ -5,6 +5,10 @@ import { revalidatePath } from "next/cache";
 import { Rarity } from "@prisma/client";
 import type { PullConversionSummary, PulledCardDTO } from "@/actions/gacha";
 import { getServerSession } from "@/lib/auth";
+import {
+  getFeaturedUrIds,
+  isEternalLegendsBanner,
+} from "@/lib/banner-rotation";
 import { buildActiveBannerWhere } from "@/lib/banner-schedule";
 import {
   applyDuplicateConversion,
@@ -393,6 +397,10 @@ export async function redeemBannerSpark(
         now,
       });
 
+      const isRateUp = isEternalLegendsBanner(banner.id)
+        ? getFeaturedUrIds(now).includes(targetCard.id)
+        : targetBannerCard.isRateUp;
+
       const cardDto: PulledCardDTO = {
         id: targetCard.id,
         name: targetCard.name,
@@ -401,7 +409,7 @@ export async function redeemBannerSpark(
         imageUrl: targetCard.imageUrl,
         description: targetCard.description,
         isLimited: targetCard.isLimited,
-        isRateUp: targetBannerCard.isRateUp,
+        isRateUp,
         isNew,
         isDuplicate,
         convertedPoints,

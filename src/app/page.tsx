@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 import { getServerSession } from "@/lib/auth";
 import {
+  getRotationInfo,
+  isEternalLegendsBanner,
+} from "@/lib/banner-rotation";
+import {
   buildActiveBannerWhere,
   buildUpcomingBannerWhere,
   formatBannerRemainingTime,
@@ -42,6 +46,7 @@ async function HomeContent() {
     imageUrl: string;
     endDateIso: string | null;
     remainingLabel: string | null;
+    nextRotationLabel: string | null;
     rateUpNames: string[];
   }> = [];
   let upcomingBanners: Array<{
@@ -71,7 +76,7 @@ async function HomeContent() {
               where: { isRateUp: true },
               select: {
                 card: {
-                  select: { name: true },
+                  select: { id: true, name: true },
                 },
               },
             },
@@ -89,7 +94,7 @@ async function HomeContent() {
               where: { isRateUp: true },
               select: {
                 card: {
-                  select: { name: true },
+                  select: { id: true, name: true },
                 },
               },
             },
@@ -118,8 +123,15 @@ async function HomeContent() {
           : Promise.resolve(null),
       ]);
 
+    const rotationInfo = getRotationInfo(now);
+    const featuredUrSet = new Set(rotationInfo.featuredIds);
+
     activeBanners = banners.map((b) => {
       const endDateIso = b.endDate ? b.endDate.toISOString() : null;
+      const isEternal = isEternalLegendsBanner(b.id);
+      const rateUpCards = isEternal
+        ? b.cards.filter((bc) => featuredUrSet.has(bc.card.id))
+        : b.cards;
       return {
         id: b.id,
         title: b.title,
@@ -128,7 +140,10 @@ async function HomeContent() {
         remainingLabel: endDateIso
           ? formatBannerRemainingTime(endDateIso, now)
           : null,
-        rateUpNames: b.cards.map((bc) => bc.card.name),
+        nextRotationLabel: isEternal
+          ? `Rotasi berikutnya: ${rotationInfo.nextRotationWibLabel}`
+          : null,
+        rateUpNames: rateUpCards.map((bc) => bc.card.name),
       };
     });
     upcomingBanners = scheduledBanners.map((b) => {
@@ -281,16 +296,20 @@ async function HomeContent() {
               )}
             </div>
             <h2 className="mt-1 text-xl font-bold text-white">
-              {featuredBanner?.title ?? "Beyond Journey's End — Frieren Rate Up"}
+              {featuredBanner?.title ??
+                "Eternal Legends — Featured UR Rotasi 3 Hari"}
             </h2>
 
             <div className="mt-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
               <div className="relative h-48 w-32 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-slate-950 shadow-lg">
                 <Image
-                  src={featuredBanner?.imageUrl ?? "/cards/banner-frieren.jpg"}
+                  src={
+                    featuredBanner?.imageUrl ??
+                    "/cards/banner-eternal-legends.jpg"
+                  }
                   alt={
                     featuredBanner?.title ??
-                    "Beyond Journey's End — Frieren Rate Up"
+                    "Eternal Legends — Featured UR Rotasi 3 Hari"
                   }
                   fill
                   sizes="128px"
@@ -480,7 +499,13 @@ async function HomeContent() {
                     </h3>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+                <div
+                  className={`grid gap-4 ${
+                    permanentBanners.length === 1
+                      ? "grid-cols-1 sm:max-w-xs"
+                      : "grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5"
+                  }`}
+                >
                   {permanentBanners.map((banner) => (
                     <div
                       key={banner.id}
@@ -512,6 +537,11 @@ async function HomeContent() {
                               ? banner.rateUpNames.join(", ")
                               : "Standard"}
                           </p>
+                          {banner.nextRotationLabel && (
+                            <p className="mt-1 text-[10px] text-slate-400">
+                              {banner.nextRotationLabel}
+                            </p>
+                          )}
                         </div>
                         <Link
                           href="/gacha"
