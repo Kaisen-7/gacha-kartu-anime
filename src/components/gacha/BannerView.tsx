@@ -95,6 +95,7 @@ export interface BannerViewProps {
   initialLimitState: DailyLimitSnapshot | null;
   isLoggedIn: boolean;
   dbOffline?: boolean;
+  initialBannerId?: string;
 }
 
 const RARITY_GROUPS: RarityValue[] = ["UR", "SSR", "SR", "R"];
@@ -106,11 +107,14 @@ export function BannerView({
   initialLimitState,
   isLoggedIn,
   dbOffline = false,
+  initialBannerId,
 }: BannerViewProps) {
   const router = useRouter();
 
   const [selectedBannerId, setSelectedBannerId] = useState<string>(
-    banners[0]?.id ?? ""
+    banners.some((b) => b.id === initialBannerId)
+      ? (initialBannerId as string)
+      : (banners[0]?.id ?? "")
   );
   const [limitOverride, setLimitOverride] = useState<{
     base: DailyLimitSnapshot | null;

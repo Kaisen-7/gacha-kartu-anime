@@ -97,7 +97,7 @@ function HomeBannerCard({
               PERMANEN
             </span>
           )}
-          <h4 className="mt-1.5 line-clamp-2 text-sm font-bold leading-snug text-white drop-shadow-sm sm:text-base">
+          <h4 className="mt-1.5 line-clamp-3 text-[13px] font-bold leading-snug text-white drop-shadow-sm sm:text-base">
             {displayTitle}
           </h4>
         </div>
@@ -118,10 +118,11 @@ function HomeBannerCard({
           )}
         </div>
         <Link
-          href="/gacha"
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-rose-300 transition hover:text-white sm:min-h-[36px]"
+          href={`/gacha?banner=${banner.id}`}
+          aria-label={`Summon di banner ${displayTitle}`}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-4 text-sm font-bold text-white shadow-md shadow-rose-500/20 transition hover:brightness-110"
         >
-          Summon di banner ini <ArrowRight className="h-3.5 w-3.5" />
+          Summon di Banner Ini <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
     </div>
@@ -444,6 +445,29 @@ async function HomeContent() {
             </div>
           </div>
         </div>
+
+        <section
+          aria-label="Cara Bermain"
+          className="relative mx-auto max-w-6xl px-4 pb-8"
+        >
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:grid-cols-3 sm:p-5">
+            {[
+              ["1", "Pilih Banner", "Banner event terbatas atau Eternal Legends permanen."],
+              ["2", "Summon Gratis", `${DAILY_PULL_LIMIT} pull gratis setiap hari, reset 00:00 WIB.`],
+              ["3", "Koleksi & Pity", `UR dijamin paling lambat pull ke-${HARD_PITY} di tiap banner.`],
+            ].map(([num, title, desc]) => (
+              <div key={num} className="flex items-start gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-rose-500 text-sm font-extrabold text-white">
+                  {num}
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-white">{title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {activeBanners.length > 0 && (
           <section

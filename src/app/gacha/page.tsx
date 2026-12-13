@@ -95,7 +95,7 @@ async function queryWithSingleRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-async function GachaContent() {
+async function GachaContent({ initialBannerId }: { initialBannerId?: string }) {
   const session = await getServerSession();
   const userId = session?.user?.id ?? null;
 
@@ -266,13 +266,19 @@ async function GachaContent() {
           initialLimitState={limitState}
           isLoggedIn={Boolean(userId)}
           dbOffline={dbOffline}
+          initialBannerId={initialBannerId}
         />
       </main>
     </>
   );
 }
 
-export default function GachaPage() {
+export default async function GachaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ banner?: string }>;
+}) {
+  const { banner } = await searchParams;
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <Suspense
@@ -283,7 +289,7 @@ export default function GachaPage() {
           </div>
         }
       >
-        <GachaContent />
+        <GachaContent initialBannerId={banner} />
       </Suspense>
     </div>
   );
