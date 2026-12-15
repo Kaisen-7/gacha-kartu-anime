@@ -29,6 +29,7 @@ model User {
   longestStreak   Int           @default(0)
   lastStreakDate  String?
   isProfilePublic Boolean       @default(false)
+  isAdmin         Boolean       @default(false)
   showcaseCardIds String[]      @default([])
   profileBio      String?
   createdAt       DateTime      @default(now())

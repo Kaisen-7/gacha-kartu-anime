@@ -204,6 +204,7 @@ async function HomeContent() {
                 currentStreak: true,
                 longestStreak: true,
                 lastStreakDate: true,
+                isAdmin: true,
               },
             })
           : Promise.resolve(null),
@@ -267,6 +268,7 @@ async function HomeContent() {
         dailyLimit: limit.dailyLimit,
         bonusPulls: limit.bonusPulls,
         currentStreak: limit.currentStreak,
+        isAdmin: user.isAdmin,
       };
     }
   } catch {

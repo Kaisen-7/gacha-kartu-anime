@@ -15,6 +15,7 @@ import {
   Sparkles,
   Target,
   Ticket,
+  ShieldCheck,
   Trophy,
   Volume2,
   VolumeX,
@@ -31,6 +32,7 @@ export interface NavbarUserSummary {
   dailyLimit: number;
   bonusPulls: number;
   currentStreak?: number;
+  isAdmin?: boolean;
 }
 
 interface NavbarProps {
@@ -82,6 +84,9 @@ export function Navbar({ user }: NavbarProps) {
     { href: "/missions", label: "Misi", icon: Target },
     { href: "/leaderboard", label: "Peringkat", icon: Trophy },
     { href: "/history", label: "Riwayat", icon: History },
+    ...(user?.isAdmin
+      ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
+      : []),
   ];
 
   return (

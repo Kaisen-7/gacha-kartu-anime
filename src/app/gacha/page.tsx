@@ -169,6 +169,7 @@ async function GachaContent({ searchParams }: { searchParams: Promise<{ banner?:
                   currentStreak: true,
                   longestStreak: true,
                   lastStreakDate: true,
+                isAdmin: true,
                 },
               })
             : Promise.resolve(null),
@@ -241,6 +242,7 @@ async function GachaContent({ searchParams }: { searchParams: Promise<{ banner?:
         dailyLimit: limitState.dailyLimit,
         bonusPulls: limitState.bonusPulls,
         currentStreak: limitState.currentStreak,
+        isAdmin: user.isAdmin,
       };
     }
 
