@@ -147,7 +147,8 @@ export function SummonAnimation({
     [cards]
   );
 
-  const [phase, setPhase] = useState<"aura" | "reveal" | "summary">("aura");
+  const [phase, setPhase] = useState<"pack" | "aura" | "reveal" | "summary">("pack");
+  const [packTorn, setPackTorn] = useState(false);
   const [revealIndex, setRevealIndex] = useState(0);
   const [flippedIn, setFlippedIn] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
@@ -416,6 +417,107 @@ export function SummonAnimation({
       </div>
 
       <AnimatePresence mode="wait">
+        {phase === "pack" && (
+          <motion.div
+            key="pack-stage"
+            data-testid="summon-pack"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.15 }}
+            transition={{ duration: 0.3 }}
+            className="relative z-10 my-auto flex w-full max-w-md flex-col items-center pb-8 pt-16 text-center"
+          >
+            <p className="mb-1 text-xs font-bold uppercase tracking-widest text-slate-300">
+              {bannerTitle ?? "Gacha Kartu Anime"}
+            </p>
+            <h2 className="mb-6 text-xl font-extrabold text-white">
+              {packTorn ? "Membuka pack..." : "Ketuk pack untuk membuka"}
+            </h2>
+            <button
+              type="button"
+              data-testid="summon-pack-open-btn"
+              aria-label="Buka pack kartu"
+              disabled={packTorn}
+              onClick={() => {
+                soundManager.playClick();
+                setPackTorn(true);
+                setTimeout(
+                  () => setPhase("aura"),
+                  prefersReducedMotion ? 250 : 1150
+                );
+              }}
+              className="relative h-[340px] w-[min(68vw,240px)] [perspective:1000px]"
+            >
+              {/* Kartu tertutup yang meluncur keluar saat pack disobek */}
+              {revealOrder.slice(0, 5).map((c, i) => (
+                <motion.div
+                  key={c.id + i}
+                  initial={{ y: 30, rotate: 0, opacity: 0 }}
+                  animate={
+                    packTorn
+                      ? {
+                          y: -90 - Math.abs(i - 2) * -14,
+                          x: (i - 2) * 44,
+                          rotate: (i - 2) * 14,
+                          opacity: 1,
+                        }
+                      : { y: 30, x: 0, rotate: 0, opacity: 0 }
+                  }
+                  transition={{ delay: 0.35 + i * 0.07, type: "spring", stiffness: 160, damping: 16 }}
+                  className={`absolute left-1/2 top-6 h-40 w-28 -translate-x-1/2 rounded-xl border-2 bg-gradient-to-br shadow-2xl ${AURA_CONFIG[c.rarity].orbGradient} ${AURA_CONFIG[c.rarity].ringColor}`}
+                >
+                  <span className="flex h-full items-center justify-center text-3xl font-extrabold text-white/90">?</span>
+                </motion.div>
+              ))}
+              {/* Badan pack: dua belahan menyobek ke samping */}
+              <motion.div
+                animate={packTorn ? { x: -70, rotate: -14, opacity: 0 } : { x: 0, rotate: 0, opacity: 1 }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-y-0 left-0 w-1/2 overflow-hidden rounded-l-2xl border-y-2 border-l-2 border-amber-300/60 bg-gradient-to-br from-indigo-600 via-slate-900 to-rose-600"
+              >
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-left text-lg font-extrabold leading-tight text-white">
+                  GACHA
+                  <br />
+                  KARTU
+                </span>
+              </motion.div>
+              <motion.div
+                animate={packTorn ? { x: 70, rotate: 14, opacity: 0 } : { x: 0, rotate: 0, opacity: 1 }}
+                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-y-0 right-0 w-1/2 overflow-hidden rounded-r-2xl border-y-2 border-r-2 border-amber-300/60 bg-gradient-to-bl from-rose-600 via-slate-900 to-indigo-600"
+              >
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-right text-lg font-extrabold leading-tight text-white">
+                  ANIME
+                  <br />
+                  {cards.length} KARTU
+                </span>
+              </motion.div>
+              {/* Kilau foil menyapu pack */}
+              {!packTorn && !prefersReducedMotion && (
+                <motion.div
+                  aria-hidden="true"
+                  animate={{ x: ["-120%", "240%"] }}
+                  transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 1.2, ease: "easeInOut" }}
+                  className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                />
+              )}
+              {/* Ledakan cahaya saat disobek */}
+              {packTorn && (
+                <motion.div
+                  aria-hidden="true"
+                  initial={{ opacity: 0.9, scale: 0.4 }}
+                  animate={{ opacity: 0, scale: 2.4 }}
+                  transition={{ duration: 0.8, ease: "easeOut" }}
+                  className={`pointer-events-none absolute left-1/2 top-1/3 h-48 w-48 -translate-x-1/2 rounded-full bg-gradient-to-br blur-2xl ${aura.orbGradient}`}
+                />
+              )}
+            </button>
+            <p className="mt-6 text-xs text-slate-400">
+              {cards.length} kartu di dalam pack · warna kartu tertutup memberi petunjuk rarity
+            </p>
+          </motion.div>
+        )}
+
         {phase === "aura" && (
           <motion.div
             key="aura-stage"
