@@ -24,7 +24,9 @@ import {
   formatBannerStartDateWib,
   formatBannerStartsIn,
 } from "@/lib/banner-schedule";
-import { computeDailyLimitState } from "@/lib/daily-limit";
+import { computeDailyLimitState, getWibDateKey } from "@/lib/daily-limit";
+import { evaluateLoginCalendarState } from "@/lib/login-calendar";
+import { LoginBonusBanner } from "@/components/gacha/LoginBonusBanner";
 import {
   DAILY_PULL_LIMIT,
   HARD_PITY,
@@ -144,6 +146,7 @@ async function HomeContent() {
     rateUpNames: string[];
   }> = [];
   let seriesNames: string[] = [];
+  let loginBonus: { dayIndex: number; rewardPulls: number } | null = null;
   let totalCardsCount = 120;
   const now = new Date();
 
@@ -270,6 +273,19 @@ async function HomeContent() {
         currentStreak: limit.currentStreak,
         isAdmin: user.isAdmin,
       };
+    }
+    if (userId) {
+      const claims = await prisma.userLoginCalendarClaim.findMany({
+        where: { userId },
+        select: { cycleNumber: true, dayIndex: true, wibDateKey: true, rewardPulls: true },
+      });
+      const cal = evaluateLoginCalendarState(claims, getWibDateKey(now));
+      if (cal.canClaimToday && cal.nextClaimDayIndex) {
+        loginBonus = {
+          dayIndex: cal.nextClaimDayIndex,
+          rewardPulls: cal.nextClaimRewardPulls,
+        };
+      }
     }
   } catch {
     // Tetap tampilkan landing page bila DB belum terhubung/di-seed
@@ -447,6 +463,12 @@ async function HomeContent() {
             </div>
           </div>
         </div>
+
+        {loginBonus && (
+          <section aria-label="Bonus Login" className="relative mx-auto max-w-6xl px-4 pb-4">
+            <LoginBonusBanner dayIndex={loginBonus.dayIndex} rewardPulls={loginBonus.rewardPulls} />
+          </section>
+        )}
 
         <section
           aria-label="Cara Bermain"

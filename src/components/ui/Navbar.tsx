@@ -15,6 +15,7 @@ import {
   Sparkles,
   Target,
   Ticket,
+  BarChart3,
   ShieldCheck,
   Trophy,
   Volume2,
@@ -84,6 +85,7 @@ export function Navbar({ user }: NavbarProps) {
     { href: "/missions", label: "Misi", icon: Target },
     { href: "/leaderboard", label: "Peringkat", icon: Trophy },
     { href: "/history", label: "Riwayat", icon: History },
+    { href: "/stats", label: "Statistik", icon: BarChart3 },
     ...(user?.isAdmin
       ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
       : []),

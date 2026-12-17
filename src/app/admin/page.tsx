@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getAdminUser } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/ui/Navbar";
+import { ImageUploadField } from "./ImageUploadField";
 import {
   createCard,
   grantBonusPulls,
@@ -146,7 +147,7 @@ async function AdminContent({ search }: { search: string }) {
         <form action={createCard} className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input name="name" required placeholder="Nama karakter" className={inputCls} />
           <input name="series" required placeholder="Seri (anime/game)" className={inputCls} />
-          <input name="imageUrl" required placeholder="URL gambar terpilih (/cards/... atau https://...)" className={`${inputCls} sm:col-span-2`} />
+          <ImageUploadField className="sm:col-span-2" />
           <select name="rarity" className={inputCls} defaultValue="SSR">
             {["UR", "SSR", "SR", "R"].map((r) => (
               <option key={r} value={r}>{r}</option>
