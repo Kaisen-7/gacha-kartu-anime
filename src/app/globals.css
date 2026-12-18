@@ -10,6 +10,9 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+  --color-ink: #07070f;
+  --color-gold: #d4af5f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -20,9 +23,40 @@
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #07070f;
+  color: #f1f0ea;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  line-height: 1.55;
+}
+
+/* Identitas Galeri Malam: judul display Cinzel, aksen emas tunggal */
+h1, h2 {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: 0.01em;
+}
+
+::selection {
+  background: rgba(212, 175, 95, 0.35);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid #d4af5f;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+html {
+  scrollbar-color: rgba(212, 175, 95, 0.45) #0b0b16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @keyframes holo-prismatic-shift {

@@ -300,17 +300,18 @@ async function HomeContent() {
     <>
       <Navbar user={userSummary} />
       <main className="relative flex-1 overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(244,63,94,0.16),_transparent_45%),radial-gradient(circle_at_bottom_right,_rgba(99,102,241,0.18),_transparent_45%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_40%_at_50%_-10%,_rgba(212,175,95,0.14),_transparent_70%)]" />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 lg:grid-cols-[1.2fr_1fr] lg:py-12">
           <div className="space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
+            <span className="inline-flex items-center gap-2 border-l-2 border-[#d4af5f] pl-3 text-xs font-bold uppercase tracking-[0.22em] text-[#d4af5f]">
               <Sparkles className="h-3.5 w-3.5" />
               {totalCardsCount} Karakter HD · {bannerCount} Banner Aktif
             </span>
 
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Gacha Kartu Anime & Koleksi Karakter Favoritmu
+            <h1 className="text-4xl font-bold leading-[1.08] text-white sm:text-6xl">
+              Gacha Kartu Anime<br />
+              <span className="text-[#d4af5f]">&amp; Koleksi Karakter Favoritmu</span>
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-300">
@@ -323,7 +324,7 @@ async function HomeContent() {
             <div className="flex flex-wrap items-center gap-3.5">
               <Link
                 href="/gacha"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/25 transition hover:brightness-110"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#d4af5f] px-6 py-3 text-sm font-bold text-[#171204] shadow-lg shadow-amber-500/20 transition hover:bg-[#e3c078]"
               >
                 <Sparkles className="h-4 w-4" />
                 Mulai Summon
