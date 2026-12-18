@@ -405,3 +405,24 @@ html {
     animation: none !important;
   }
 }
+
+
+/* Galeri Malam motion: foil emas, hemat dan bertujuan */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 240ms ease-out; }
+
+.lift {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  border-color: rgba(212, 175, 95, 0.45);
+  box-shadow: 0 14px 34px -18px rgba(212, 175, 95, 0.45);
+}
+.lift:active { transform: translateY(-1px) scale(0.995); }
+
+button, a { -webkit-tap-highlight-color: transparent; }
+button:active, a:active { transition-duration: 60ms; }

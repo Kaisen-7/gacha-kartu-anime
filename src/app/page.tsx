@@ -122,7 +122,7 @@ function HomeBannerCard({
         <Link
           href={`/gacha?banner=${banner.id}`}
           aria-label={`Summon di banner ${displayTitle}`}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 via-rose-500 to-indigo-500 px-4 text-sm font-bold text-white shadow-md shadow-rose-500/20 transition hover:brightness-110"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#d4af5f] px-4 text-sm font-bold text-[#171204] shadow-md shadow-amber-500/20 transition hover:bg-[#e3c078] active:scale-[0.99]"
         >
           Summon di Banner Ini <ArrowRight className="h-4 w-4" />
         </Link>
@@ -351,14 +351,14 @@ async function HomeContent() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2 text-xs text-slate-300 sm:grid-cols-4">
-              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
+              <div className="lift rounded-xl border border-white/10 bg-slate-900/70 p-3">
                 <p className="inline-flex items-center gap-1 font-bold text-white">
                   <Ticket className="h-3.5 w-3.5 text-sky-400" />
                   Limit Harian
                 </p>
                 <p className="mt-1 text-sky-300">{DAILY_PULL_LIMIT} Pull / Hari</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
+              <div className="lift rounded-xl border border-white/10 bg-slate-900/70 p-3">
                 <p className="inline-flex items-center gap-1 font-bold text-white">
                   <Flame className="h-3.5 w-3.5 text-orange-400" />
                   Streak Harian
@@ -367,14 +367,14 @@ async function HomeContent() {
                   +{STREAK_BONUS_PER_DAY} s/d +{STREAK_MAX_BONUS_PULLS} Pull
                 </p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
+              <div className="lift rounded-xl border border-white/10 bg-slate-900/70 p-3">
                 <p className="inline-flex items-center gap-1 font-bold text-white">
                   <Repeat2 className="h-3.5 w-3.5 text-amber-400" />
                   Duplikat
                 </p>
                 <p className="mt-1 text-amber-300">Jadi Bonus Pull</p>
               </div>
-              <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3">
+              <div className="lift rounded-xl border border-white/10 bg-slate-900/70 p-3">
                 <p className="inline-flex items-center gap-1 font-bold text-white">
                   <ShieldCheck className="h-3.5 w-3.5 text-rose-400" />
                   Hard Pity
