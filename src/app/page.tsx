@@ -35,6 +35,7 @@ import {
   STREAK_MAX_BONUS_PULLS,
 } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
+import { getCachedHomeData } from "@/lib/banner-cache";
 import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 
 const BANNER_OVERLAY_GRADIENT =
@@ -151,49 +152,9 @@ async function HomeContent() {
   const now = new Date();
 
   try {
-    const [banners, scheduledBanners, cardCount, distinctSeries, user] =
+    const [{ banners: allBanners, cardCount, distinctSeries }, user, claims] =
       await Promise.all([
-        prisma.banner.findMany({
-          where: buildActiveBannerWhere(now),
-          orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
-          select: {
-            id: true,
-            title: true,
-            imageUrl: true,
-            endDate: true,
-            cards: {
-              where: { isRateUp: true },
-              select: {
-                card: {
-                  select: { id: true, name: true },
-                },
-              },
-            },
-          },
-        }),
-        prisma.banner.findMany({
-          where: buildUpcomingBannerWhere(now),
-          orderBy: { startDate: "asc" },
-          take: 2,
-          select: {
-            id: true,
-            title: true,
-            startDate: true,
-            cards: {
-              where: { isRateUp: true },
-              select: {
-                card: {
-                  select: { id: true, name: true },
-                },
-              },
-            },
-          },
-        }),
-        prisma.card.count(),
-        prisma.card.findMany({
-          select: { series: true },
-          distinct: ["series"],
-        }),
+        getCachedHomeData(),
         userId
           ? prisma.user.findUnique({
               where: { id: userId },
@@ -211,13 +172,36 @@ async function HomeContent() {
               },
             })
           : Promise.resolve(null),
+        userId
+          ? prisma.userLoginCalendarClaim.findMany({
+              where: { userId },
+              select: {
+                cycleNumber: true,
+                dayIndex: true,
+                wibDateKey: true,
+                rewardPulls: true,
+              },
+            })
+          : Promise.resolve([]),
       ]);
+    const banners = allBanners.filter(
+      (b) =>
+        new Date(b.startDate) <= now &&
+        (b.endDate === null || new Date(b.endDate) > now)
+    );
+    const scheduledBanners = allBanners
+      .filter((b) => new Date(b.startDate) > now)
+      .sort(
+        (a, b) =>
+          new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+      )
+      .slice(0, 2);
 
     const rotationInfo = getRotationInfo(now);
     const featuredUrSet = new Set(rotationInfo.featuredIds);
 
     activeBanners = banners.map((b) => {
-      const endDateIso = b.endDate ? b.endDate.toISOString() : null;
+      const endDateIso = b.endDate ? new Date(b.endDate).toISOString() : null;
       const isEternal = isEternalLegendsBanner(b.id);
       const rateUpCards = isEternal
         ? b.cards.filter((bc) => featuredUrSet.has(bc.card.id))
@@ -237,7 +221,7 @@ async function HomeContent() {
       };
     });
     upcomingBanners = scheduledBanners.map((b) => {
-      const startDateIso = b.startDate.toISOString();
+      const startDateIso = new Date(b.startDate).toISOString();
       return {
         id: b.id,
         title: b.title,
@@ -275,10 +259,6 @@ async function HomeContent() {
       };
     }
     if (userId) {
-      const claims = await prisma.userLoginCalendarClaim.findMany({
-        where: { userId },
-        select: { cycleNumber: true, dayIndex: true, wibDateKey: true, rewardPulls: true },
-      });
       const cal = evaluateLoginCalendarState(claims, getWibDateKey(now));
       if (cal.canClaimToday && cal.nextClaimDayIndex) {
         loginBonus = {

@@ -60,3 +60,31 @@ export async function getCachedBanners(now: Date) {
     }));
   return { activeBanners, upcomingBanners };
 }
+
+/** Data publik beranda (banner ringkas + jumlah kartu + seri), cache 60 detik. */
+export const getCachedHomeData = unstable_cache(
+  async () => {
+    const [banners, cardCount, distinctSeries] = await Promise.all([
+      prisma.banner.findMany({
+        where: { isActive: true },
+        orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
+        select: {
+          id: true,
+          title: true,
+          imageUrl: true,
+          startDate: true,
+          endDate: true,
+          cards: {
+            where: { isRateUp: true },
+            select: { card: { select: { id: true, name: true } } },
+          },
+        },
+      }),
+      prisma.card.count(),
+      prisma.card.findMany({ select: { series: true }, distinct: ["series"] }),
+    ]);
+    return { banners, cardCount, distinctSeries };
+  },
+  ["gacha-home-data"],
+  { revalidate: 60 }
+);
