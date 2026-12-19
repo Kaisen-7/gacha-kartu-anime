@@ -61,26 +61,19 @@ export async function checkPullRateLimit(options: {
 }): Promise<{ allowed: boolean; retryAfterSeconds?: number }> {
   const now = options.now ?? new Date();
 
-  const userResult = await consumeRateLimitBucket(
-    `user:${options.userId}`,
-    PULL_RATE_LIMIT_PER_USER,
-    now
-  );
-  if (!userResult.allowed) {
-    return userResult;
-  }
-
   const normalizedIp = options.ip?.trim();
-  if (normalizedIp) {
-    const ipResult = await consumeRateLimitBucket(
-      `ip:${normalizedIp}`,
-      PULL_RATE_LIMIT_PER_IP,
+  const [userResult, ipResult] = await Promise.all([
+    consumeRateLimitBucket(
+      `user:${options.userId}`,
+      PULL_RATE_LIMIT_PER_USER,
       now
-    );
-    if (!ipResult.allowed) {
-      return ipResult;
-    }
-  }
+    ),
+    normalizedIp
+      ? consumeRateLimitBucket(`ip:${normalizedIp}`, PULL_RATE_LIMIT_PER_IP, now)
+      : Promise.resolve({ allowed: true } as RateLimitBucketResult),
+  ]);
+  if (!userResult.allowed) return userResult;
+  if (!ipResult.allowed) return ipResult;
 
   return { allowed: true };
 }

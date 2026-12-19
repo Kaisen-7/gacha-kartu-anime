@@ -1,7 +1,6 @@
 "use server";
 
 import { randomInt, randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { Rarity } from "@prisma/client";
 import { getServerSession } from "@/lib/auth";
@@ -143,9 +142,23 @@ export async function pullGacha(
           id: bannerId,
           ...buildActiveBannerWhere(now),
         },
-        include: {
+        select: {
+          id: true,
           cards: {
-            include: { card: true },
+            select: {
+              isRateUp: true,
+              card: {
+                select: {
+                  id: true,
+                  name: true,
+                  series: true,
+                  rarity: true,
+                  imageUrl: true,
+                  description: true,
+                  isLimited: true,
+                },
+              },
+            },
           },
         },
       });
@@ -350,24 +363,23 @@ export async function pullGacha(
         },
       });
 
-      for (const [cardId, incrementBy] of cardIncrements.entries()) {
-        await tx.userCard.upsert({
-          where: {
-            userId_cardId: {
-              userId,
-              cardId,
-            },
-          },
-          update: {
-            quantity: { increment: incrementBy },
-          },
-          create: {
-            userId,
-            cardId,
-            quantity: incrementBy,
-          },
-        });
-      }
+      // Satu query untuk semua kartu (sebelumnya 1 upsert per kartu unik)
+      const incrementRows = Array.from(cardIncrements.entries());
+      const valuesSql = incrementRows
+        .map((_, i) => `($${i * 4 + 1}, $${i * 4 + 2}, $${i * 4 + 3}, $${i * 4 + 4})`)
+        .join(", ");
+      await tx.$executeRawUnsafe(
+        `INSERT INTO "UserCard" ("id", "userId", "cardId", "quantity")
+         VALUES ${valuesSql}
+         ON CONFLICT ("userId", "cardId")
+         DO UPDATE SET "quantity" = "UserCard"."quantity" + EXCLUDED."quantity"`,
+        ...incrementRows.flatMap(([cardId, incrementBy]) => [
+          randomUUID(),
+          userId,
+          cardId,
+          incrementBy,
+        ])
+      );
 
       const updatedPity = await tx.pityTracker.upsert({
         where: {
@@ -440,13 +452,6 @@ export async function pullGacha(
         pulledAtIso: now.toISOString(),
       };
     });
-
-    if (result.ok) {
-      revalidatePath("/gacha");
-      revalidatePath("/inventory");
-      revalidatePath("/history");
-      revalidatePath("/");
-    }
 
     return result;
   } catch (err) {
