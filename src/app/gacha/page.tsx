@@ -12,6 +12,7 @@ import {
 import { computeDailyLimitState, type DailyLimitSnapshot } from "@/lib/daily-limit";
 import type { RarityValue } from "@/lib/gacha-rates";
 import { prisma } from "@/lib/prisma";
+import { getCachedBanners } from "@/lib/banner-cache";
 import { Navbar, type NavbarUserSummary } from "@/components/ui/Navbar";
 import {
   BannerView,
@@ -124,38 +125,10 @@ async function GachaContent({ searchParams }: { searchParams: Promise<{ banner?:
   const pityByBanner: Record<string, BannerPityState> = {};
 
   try {
-    const [activeBanners, upcomingBanners, user, pities] =
+    const [{ activeBanners, upcomingBanners }, user, pities] =
       await queryWithSingleRetry(() =>
         Promise.all([
-          prisma.banner.findMany({
-            where: buildActiveBannerWhere(now),
-            orderBy: [{ endDate: "asc" }, { startDate: "asc" }],
-            include: {
-              cards: {
-                include: { card: true },
-              },
-            },
-          }),
-          prisma.banner.findMany({
-            where: buildUpcomingBannerWhere(now),
-            orderBy: { startDate: "asc" },
-            take: 2,
-            select: {
-              id: true,
-              title: true,
-              imageUrl: true,
-              startDate: true,
-              endDate: true,
-              cards: {
-                where: { isRateUp: true },
-                select: {
-                  card: {
-                    select: { name: true },
-                  },
-                },
-              },
-            },
-          }),
+          getCachedBanners(now),
           userId
             ? prisma.user.findUnique({
                 where: { id: userId },
@@ -169,7 +142,7 @@ async function GachaContent({ searchParams }: { searchParams: Promise<{ banner?:
                   currentStreak: true,
                   longestStreak: true,
                   lastStreakDate: true,
-                isAdmin: true,
+                  isAdmin: true,
                 },
               })
             : Promise.resolve(null),
@@ -195,7 +168,7 @@ async function GachaContent({ searchParams }: { searchParams: Promise<{ banner?:
           id: b.id,
           title: b.title,
           imageUrl: b.imageUrl,
-          endDateIso: b.endDate ? b.endDate.toISOString() : null,
+          endDateIso: b.endDate ? new Date(b.endDate).toISOString() : null,
           nextRotationLabel: isEternal ? eternalNextRotationLabel : null,
           cards: b.cards.map((bc) => ({
             id: bc.card.id,
@@ -219,8 +192,8 @@ async function GachaContent({ searchParams }: { searchParams: Promise<{ banner?:
       id: b.id,
       title: b.title,
       imageUrl: b.imageUrl,
-      startDateIso: b.startDate.toISOString(),
-      endDateIso: b.endDate ? b.endDate.toISOString() : null,
+      startDateIso: new Date(b.startDate).toISOString(),
+      endDateIso: b.endDate ? new Date(b.endDate).toISOString() : null,
       rateUpNames: b.cards.map((bc) => bc.card.name),
     }));
 
